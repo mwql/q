@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Dashboard for Conan and Watch List Google Sheets.">
+    <meta name="robots" content="noindex, nofollow">
+    <title>My Sheets | mwq</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            --page: #0a101c;
+            --panel: #111b2c;
+            --panel-raised: #16233a;
+            --panel-hover: #1a2b45;
+            --line: #273852;
+            --muted: #93a4bb;
+            --text: #edf5ff;
+            --blue: #69a7ff;
+            --blue-deep: #2563eb;
+            --green: #53d39b;
+            --amber: #f6bf61;
+            --red: #ff7890;
+            --radius: 18px;
+            --shadow: 0 22px 60px rgba(0, 0, 0, .28);
+        }
+        * { box-sizing: border-box; }
+        html { background: var(--page); }
+        body {
+            margin: 0;
+            min-width: 320px;
+            min-height: 100vh;
+            background: radial-gradient(circle at 10% -20%, #193968 0, transparent 32rem), var(--page);
+            color: var(--text);
+            font-family: Inter, Tajawal, system-ui, sans-serif;
+        }
+        button, input, textarea { font: inherit; }
+        button { cursor: pointer; }
+        a { color: inherit; text-decoration: none; }
+        .site-header {
+            position: sticky;
+            z-index: 10;
+            top: 0;
+            border-bottom: 1px solid rgba(148, 163, 184, .14);
+            background: rgba(10, 16, 28, .88);
+            backdrop-filter: blur(18px);
+        }
+        .header-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            width: min(1440px, calc(100% - 2rem));
+            min-height: 68px;
+            margin: 0 auto;
+        }
+        .brand { font-family: Outfit, sans-serif; font-size: 1.25rem; font-weight: 800; letter-spacing: -.04em; }
+        .brand span { color: var(--blue); }
+        .nav { display: flex; align-items: center; gap: .25rem; }
+        .nav a { padding: .55rem .72rem; border-radius: 9px; color: var(--muted); font-size: .9rem; font-weight: 600; }
+        .nav a:hover, .nav a.active { color: var(--text); background: rgba(105, 167, 255, .12); }
+        main { width: min(1440px, calc(100% - 2rem)); margin: 0 auto; padding: 2.25rem 0 4rem; }
+        .eyebrow { color: var(--blue); font-size: .76rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+        h1, h2, h3, p { margin-top: 0; }
+        h1 { margin: .3rem 0 .65rem; font-family: Outfit, Tajawal, sans-serif; font-size: clamp(2rem, 5vw, 3.6rem); letter-spacing: -.055em; }
+        .lead { max-width: 690px; margin-bottom: 0; color: var(--muted); line-height: 1.7; }
+        .page-hero { display: flex; justify-content: space-between; gap: 2rem; align-items: end; margin-bottom: 2rem; }
+        .panel {
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: linear-gradient(145deg, rgba(22, 35, 58, .95), rgba(12, 21, 35, .95));
+            box-shadow: var(--shadow);
+        }
+        .access-panel { max-width: 580px; padding: 1.5rem; margin: 2rem auto; }
+        .access-panel h2 { margin-bottom: .45rem; font-family: Outfit, Tajawal, sans-serif; }
+        .access-panel p { color: var(--muted); line-height: 1.65; }
+        .access-form { display: flex; gap: .65rem; margin-top: 1rem; }
+        input, textarea {
+            width: 100%;
+            color: var(--text);
+            background: #0b1424;
+            border: 1px solid #30435f;
+            border-radius: 10px;
+            outline: none;
+            padding: .72rem .82rem;
+        }
+        input:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(105, 167, 255, .14); }
+        input:disabled { cursor: not-allowed; opacity: .55; }
+        textarea { min-height: 100px; resize: vertical; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .45rem;
+            min-height: 42px;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            padding: .6rem .9rem;
+            color: var(--text);
+            background: transparent;
+            font-size: .9rem;
+            font-weight: 750;
+            white-space: nowrap;
+        }
+        .btn:hover { filter: brightness(1.12); }
+        .btn:disabled { cursor: not-allowed; opacity: .46; }
+        .btn-primary { background: linear-gradient(135deg, #3678ee, #6ba9ff); color: #061321; }
+        .btn-secondary { border-color: #364861; background: rgba(148, 163, 184, .08); }
+        .btn-secondary.active { border-color: #f6bf61; color: #ffe2a4; background: rgba(246, 191, 97, .14); }
+        .btn-danger { border-color: rgba(255, 120, 144, .4); color: #ff9aab; }
+        .icon-btn { min-width: 42px; padding: .55rem; }
+        .hint, .form-error { margin: .7rem 0 0; color: var(--muted); font-size: .85rem; }
+        .form-error { color: #ff9aab; min-height: 1.2rem; }
+        [hidden] { display: none !important; }
+        .dashboard { display: grid; gap: 1.25rem; }
+        .dashboard-tools { display: flex; align-items: center; gap: .6rem; }
+        .sheet-grid { display: none; }
+        .sheet-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1 1 auto; min-width: 0; max-width: 460px; gap: .2rem; padding: .25rem; border: 1px solid #364861; border-radius: 10px; background: #0b1424; }
+        .sheet-option { min-width: 0; min-height: 42px; padding: .35rem .2rem; border: 1px solid transparent; border-radius: 7px; color: var(--muted); background: transparent; font: inherit; font-size: .75rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+        .sheet-option.active { border-color: rgba(105, 167, 255, .45); color: var(--text); background: rgba(105, 167, 255, .16); }
+        .sheet-option:disabled { opacity: .5; }
+        .panel-actions { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+        .sheet-card {
+            min-width: 150px;
+            flex: 1;
+            padding: .75rem .8rem;
+            text-align: center;
+            color: var(--text);
+            border: 1px solid transparent;
+            border-radius: 10px;
+            background: transparent;
+        }
+        .sheet-card:hover, .sheet-card.active { border-color: rgba(105, 167, 255, .45); background: rgba(105, 167, 255, .16); }
+        .sheet-card__source { color: var(--blue); font-size: .66rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+        .sheet-card h3 { margin: .25rem 0; font-size: .9rem; }
+        .card-summary { color: var(--muted); font-size: .72rem; line-height: 1.35; }
+        .sheet-card.error { opacity: .72; border-color: rgba(255, 120, 144, .35); cursor: not-allowed; }
+        .workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+        .workspace.has-selection { grid-template-columns: minmax(0, 1fr) 330px; }
+        .list-panel, .detail-panel { overflow: hidden; }
+        .panel-head { display: flex; align-items: center; justify-content: space-between; gap: .85rem; padding: 1.15rem; border-bottom: 1px solid var(--line); }
+        .panel-head h2 { margin: 0; font-family: Outfit, Tajawal, sans-serif; font-size: 1.25rem; }
+        .panel-subtitle { margin-top: .23rem; color: var(--muted); font-size: .82rem; }
+        .list-tools { display: flex; gap: .55rem; align-items: center; padding: .9rem 1.15rem; border-bottom: 1px solid var(--line); }
+        .list-tools input { min-height: 38px; padding: .55rem .7rem; }
+        .sheet-includes { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding: .65rem 1.15rem; border-bottom: 1px solid var(--line); }
+        .sheet-includes-label { margin-right: .2rem; color: #87a0bf; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+        .sheet-includes-chip { padding: .23rem .42rem; border: 1px solid #30435f; border-radius: 6px; color: #c7d8ef; background: rgba(13, 26, 45, .7); font-size: .67rem; }
+        .table-wrap { overflow: auto; max-height: 68vh; }
+        table { width: 100%; border-collapse: collapse; min-width: 720px; }
+        th { padding: .72rem 1.15rem; color: #9eb1cb; background: rgba(8, 15, 27, .48); font-size: .72rem; font-weight: 800; letter-spacing: .07em; text-align: left; text-transform: uppercase; }
+        td { padding: .88rem 1.15rem; border-top: 1px solid rgba(57, 76, 104, .65); color: #dce9fb; font-size: .89rem; vertical-align: top; }
+        tbody tr { cursor: pointer; }
+        tbody tr:hover, tbody tr.selected { background: rgba(105, 167, 255, .09); }
+        .item-title { color: #fff; font-weight: 750; }
+        .clip { display: -webkit-box; overflow: hidden; max-width: 260px; color: #b2c0d1; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+        .badge { display: inline-flex; align-items: center; gap: .36rem; padding: .3rem .5rem; border-radius: 999px; font-size: .76rem; font-weight: 750; white-space: nowrap; }
+        .badge::before { content: ""; width: .43rem; height: .43rem; border-radius: 99px; background: currentColor; }
+        .badge.good { color: var(--green); background: rgba(83, 211, 155, .11); }
+        .badge.neutral { color: var(--amber); background: rgba(246, 191, 97, .11); }
+        .badge.series { color: var(--blue); background: rgba(105, 167, 255, .12); }
+        .badge.finished { color: var(--green); background: rgba(83, 211, 155, .13); }
+        .row-actions { display: flex; flex-wrap: wrap; gap: .3rem; min-width: 205px; }
+        .mini-btn { border: 1px solid #344966; border-radius: 7px; padding: .32rem .46rem; color: #cfe0f7; background: rgba(147, 164, 187, .07); font-size: .73rem; font-weight: 700; }
+        .mini-btn:hover { border-color: var(--blue); background: rgba(105, 167, 255, .16); }
+        .empty { padding: 3rem 1.2rem; color: var(--muted); text-align: center; }
+        .sheet-overview { padding: 1.15rem; }
+        .overview-heading { display: flex; align-items: flex-start; gap: .8rem; margin-bottom: 1rem; }
+        .overview-mark { display: grid; flex: 0 0 38px; place-items: center; width: 38px; height: 38px; border: 1px solid rgba(105, 167, 255, .3); border-radius: 11px; color: var(--blue); background: rgba(105, 167, 255, .1); font-weight: 800; }
+        .overview-heading h3 { margin: 0 0 .25rem; font-family: Outfit, Tajawal, sans-serif; font-size: 1.1rem; }
+        .overview-heading p { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.5; }
+        .overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+        .overview-card { min-width: 0; padding: .85rem; border: 1px solid #30435f; border-radius: 12px; color: var(--text); background: rgba(8, 15, 27, .4); text-align: left; }
+        .overview-card:hover, .overview-card:focus-visible, .overview-card.active { border-color: var(--blue); background: rgba(105, 167, 255, .1); outline: none; }
+        .overview-card-top { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
+        .overview-card-source { color: var(--blue); font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+        .overview-card-count { color: var(--muted); font-size: .7rem; white-space: nowrap; }
+        .overview-card strong { display: block; margin: .3rem 0 .25rem; font-size: .94rem; }
+        .overview-card p { margin: 0 0 .55rem; color: var(--muted); font-size: .77rem; line-height: 1.45; }
+        .overview-fields { display: flex; flex-wrap: wrap; gap: .3rem; }
+        .overview-fields span { padding: .23rem .42rem; border: 1px solid #30435f; border-radius: 6px; color: #c7d8ef; background: rgba(13, 26, 45, .7); font-size: .67rem; }
+        .overview-foot { margin: .9rem 0 0; color: var(--muted); font-size: .77rem; line-height: 1.5; }
+        .detail-panel { position: sticky; top: 88px; min-height: 390px; }
+        .detail-panel:not(.has-selection) { display: none; }
+        .close-detail { display: none; }
+        .detail-content { padding: 1.15rem; }
+        .empty-detail { display: grid; place-items: center; min-height: 310px; color: var(--muted); text-align: center; line-height: 1.65; }
+        .detail-title { margin: .3rem 0 1rem; overflow-wrap: anywhere; font-family: Outfit, Tajawal, sans-serif; font-size: 1.65rem; line-height: 1.13; }
+        .meta-list { display: grid; gap: .85rem; }
+        .meta-block { padding-bottom: .85rem; border-bottom: 1px solid rgba(57, 76, 104, .7); }
+        .meta-block:last-child { border-bottom: 0; }
+        .meta-label { display: block; margin-bottom: .28rem; color: #87a0bf; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+        .meta-value { color: #e5eefb; line-height: 1.63; overflow-wrap: anywhere; white-space: pre-wrap; }
+        .completion-days { color: var(--green); font-weight: 800; }
+        .progress-box { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+        .progress-box h3 { margin-bottom: .6rem; font-size: .9rem; }
+        .series-actions-card { margin-top: 1rem; padding: .85rem; border: 1px solid #344a68; border-radius: 14px; background: rgba(8, 17, 31, .58); }
+        .detail-title + .series-actions-card { margin-top: 0; }
+        .series-actions-card + .meta-list { margin-top: 1rem; }
+        .series-actions-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; }
+        .series-actions-head h3 { margin: 0; font-family: Outfit, Tajawal, sans-serif; font-size: 1rem; }
+        .series-actions-head .badge { flex: 0 0 auto; }
+        .series-stepper-list { display: grid; gap: .5rem; }
+        .series-stepper { display: flex; align-items: center; justify-content: space-between; gap: .55rem; padding: .5rem .55rem .5rem .7rem; border: 1px solid #2b405c; border-radius: 10px; background: rgba(18, 32, 52, .75); }
+        .series-stepper strong { display: block; font-size: .82rem; }
+        .series-stepper small { display: block; margin-top: .1rem; color: var(--muted); font-size: .68rem; }
+        .series-stepper-buttons { display: flex; gap: .35rem; }
+        .series-stepper-buttons button { width: 38px; min-height: 38px; border: 1px solid #405677; border-radius: 9px; color: var(--text); background: #1b2b43; font-size: 1.25rem; font-weight: 700; line-height: 1; }
+        .series-stepper-buttons button:hover { border-color: var(--blue); background: rgba(105, 167, 255, .2); }
+        .series-actions-footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .75rem; }
+        .series-actions-footer.single { grid-template-columns: 1fr; }
+        .series-actions-footer .btn { min-width: 0; min-height: 44px; padding: .5rem; font-size: .8rem; white-space: normal; }
+        .series-favorite { border-color: rgba(246, 191, 97, .42); color: #ffe0a2; background: rgba(246, 191, 97, .1); }
+        .series-finish { border-color: rgba(83, 211, 155, .45); color: #b7f5d5; background: rgba(83, 211, 155, .12); }
+        .series-finished-hint { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+        .modal {
+            position: fixed;
+            z-index: 50;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            padding: 1rem;
+            background: rgba(3, 8, 16, .73);
+            backdrop-filter: blur(8px);
+        }
+        .modal-card { width: min(100%, 560px); max-height: calc(100vh - 2rem); overflow: auto; padding: 1.2rem; }
+        .modal-head { display: flex; align-items: start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+        .modal-head h2 { margin: 0; font-family: Outfit, Tajawal, sans-serif; }
+        .modal-head p { margin: .28rem 0 0; color: var(--muted); font-size: .85rem; }
+        .field { display: grid; gap: .38rem; margin: .84rem 0; }
+        .field label { color: #c6d5e9; font-size: .82rem; font-weight: 750; }
+        .field small { color: var(--muted); font-size: .76rem; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.1rem; }
+        .history-list { display: grid; gap: .65rem; }
+        .history-entry { padding: .8rem; border: 1px solid rgba(57, 76, 104, .72); border-radius: 10px; background: rgba(8, 15, 27, .38); }
+        .history-entry strong { display: block; margin-bottom: .22rem; overflow-wrap: anywhere; }
+        .history-entry span { color: var(--muted); font-size: .82rem; }
+        .history-edit { display: flex; gap: .45rem; align-items: center; margin-top: .65rem; }
+        .history-edit input { min-height: 36px; padding: .42rem .55rem; }
+        .toast { position: fixed; z-index: 70; right: 1rem; bottom: 1rem; max-width: min(420px, calc(100% - 2rem)); padding: .85rem 1rem; border: 1px solid rgba(83, 211, 155, .35); border-radius: 12px; color: #dfffee; background: #12372a; box-shadow: var(--shadow); transition: opacity .2s, transform .2s; }
+        .toast.error { border-color: rgba(255, 120, 144, .4); background: #45202b; color: #ffe3e9; }
+        .loading { position: relative; min-height: 150px; }
+        .loading::after { content: "Loading…"; display: grid; place-items: center; min-height: 150px; color: var(--muted); }
+        @media (max-width: 1100px) { .workspace.has-selection { grid-template-columns: 1fr; } .detail-panel { position: static; } }
+        @media (max-width: 650px) {
+            .header-inner, main { width: min(100% - 1rem, 1440px); }
+            .header-inner { min-height: 58px; }
+            .nav a { padding: .45rem; font-size: .78rem; }
+            .nav a:nth-child(2) { display: none; }
+            main { padding-top: 1.35rem; }
+            .page-hero { align-items: start; flex-direction: column; gap: .85rem; }
+            .dashboard-tools { width: 100%; }
+            .dashboard-tools .btn { flex: 1; }
+            .panel-head { gap: .7rem; }
+            .panel-actions { width: 100%; }
+            .sheet-picker { flex: 1 1 auto; width: 100%; max-width: none; }
+            .panel-actions .btn { flex: 0 0 auto; width: auto; }
+            .detail-panel:not(.has-selection) { display: none; }
+            body.detail-open::before { content: ''; position: fixed; inset: 0; z-index: 29; background: rgba(3, 8, 16, .75); }
+            .detail-panel.has-selection { position: fixed; top: auto; left: .5rem; right: .5rem; bottom: .5rem; z-index: 30; max-height: min(85dvh, 700px); min-height: 0; overflow: auto; box-shadow: var(--shadow); }
+            .close-detail { display: inline-flex; }
+            .page-hero .lead { font-size: .88rem; }
+            .dashboard-tools { flex-wrap: wrap; }
+            .sheet-card { flex: 0 0 132px; min-width: 132px; }
+            .access-form { flex-direction: column; }
+            .panel-head { align-items: start; flex-direction: column; }
+            .panel-head .btn { width: auto; }
+            .list-tools { flex-direction: column; align-items: stretch; }
+            .list-tools input { width: 100%; }
+            .table-wrap { max-height: none; overflow: visible; }
+            table, tbody, tr, td { display: block; min-width: 0; width: 100%; }
+            thead { display: none; }
+            tbody { display: grid; gap: .7rem; padding: .7rem; }
+            tbody tr { border: 1px solid var(--line); border-radius: 12px; background: rgba(8, 15, 27, .35); overflow: hidden; }
+            td { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: .45rem; padding: .65rem .75rem; border-top: 1px solid rgba(57, 76, 104, .55); }
+            td:first-child { border-top: 0; }
+            td::before { content: attr(data-label); color: #87a0bf; font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+            td:first-child::before { content: "Title"; }
+            td[data-label="Highlights"], td[data-label="Notes"] { display: none; }
+            .clip { max-width: none; -webkit-line-clamp: 3; }
+            .row-actions { min-width: 0; }
+            .row-actions .mini-btn { min-height: 38px; }
+            .sheet-overview { padding: .8rem; }
+            .overview-card { padding: .7rem; }
+        }
+        @media (max-width: 400px) {
+            .sheet-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .sheet-option { min-height: 35px; }
+            .overview-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="/">mwq<span>.</span></a>
+            <nav class="nav" aria-label="Main navigation">
+                <a href="/">Home</a>
+                <a href="/dis">Bot Dashboard</a>
+                <a class="active" href="/sheet">My Sheets</a>
+                <a href="/history">History</a>
+                <a href="/analytics">Analytics</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="page-hero">
+            <div>
+            <div class="eyebrow">Sheets workspace</div>
+                <h1>My Sheets</h1>
+                <p class="lead">Browse Conan and Watch List data in one place. Open any sheet to see its state, rating, <span dir="rtl">أبرز الأحداث</span>, notes, and progress.</p>
+            </div>
+            <div class="dashboard-tools" id="dashboardTools">
+                <button class="btn btn-secondary" id="favoritesButton" type="button" aria-pressed="false">★ Favorites</button>
+                <a class="btn btn-secondary" href="/history">Watch history</a>
+                <button class="btn btn-secondary" id="refreshButton" type="button">Refresh</button>
+            </div>
+        </section>
+
+        <section class="dashboard" id="dashboard">
+            <div class="sheet-grid" id="sheetCards" aria-label="Available sheets"></div>
+            <div class="workspace">
+                <section class="panel list-panel" aria-label="Sheet entries">
+                    <div class="panel-head">
+                        <div>
+                            <h2 id="activeSheetName">Choose a sheet</h2>
+                            <div class="panel-subtitle" id="activeSheetSummary">Choose a sheet to load its entries.</div>
+                        </div>
+                        <div class="panel-actions"><div class="sheet-picker" id="sheetPicker" role="tablist" aria-label="Choose sheet"></div><button class="btn btn-primary" id="addButton" type="button" disabled>Add item</button></div>
+                    </div>
+                    <div class="list-tools" id="listTools" hidden>
+                        <input id="searchInput" type="search" placeholder="Search title, highlights, notes…" aria-label="Search current sheet" disabled>
+                    </div>
+                    <div class="sheet-includes" id="sheetIncludes" hidden></div>
+                    <div class="table-wrap" id="tableWrap">
+                        <div class="empty">Choose one of your sheets to view its data.</div>
+                    </div>
+                </section>
+
+                <aside class="panel detail-panel" aria-live="polite">
+                    <div class="panel-head"><h2>Details</h2><button class="btn btn-secondary close-detail" id="closeDetailButton" type="button" aria-label="Close details">Close</button></div>
+                    <div class="detail-content" id="detailContent">
+                        <div class="empty-detail">Select an item to see its full state, rating, highlights, and notes.</div>
+                    </div>
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal" id="addModal" hidden aria-modal="true" role="dialog" aria-labelledby="addModalTitle">
+        <div class="panel modal-card">
+            <div class="modal-head">
+                <div><h2 id="addModalTitle">Add item</h2><p id="addModalDescription"></p></div>
+                <button class="btn btn-secondary icon-btn" id="closeModalButton" type="button" aria-label="Close">×</button>
+            </div>
+            <form id="addForm"></form>
+        </div>
+    </div>
+    <div class="toast" id="toast" hidden role="status"></div>
+
+    <script>
+        const sheetGuide = [
+            { key: 'conan-episodes', title: 'Conan Episodes', source: 'Conan', description: 'Episode details and your watched state.', fields: ['Episode', 'Watched', 'Rating', 'أبرز الأحداث', 'Notes'] },
+            { key: 'conan-movies', title: 'Conan Movies', source: 'Conan', description: 'Movie details and how many times you watched each one.', fields: ['Movie', 'Repeats', 'Rating', 'أبرز الأحداث', 'Notes'] },
+            { key: 'watchlist-movies', title: 'Watch List Movies', source: 'Watch List', description: 'Your movies, watch state, ratings, and notes.', fields: ['Movie', 'Watched', 'Rating', 'أبرز الأحداث', 'Notes'] },
+            { key: 'watchlist-series', title: 'Watch List Series', source: 'Watch List', description: 'Episode progress, finished shows, and watch dates.', fields: ['Series', 'S#.E#', 'Finished', 'Rating', 'أبرز الأحداث'] }
+        ];
+        const state = { catalog: sheetGuide.map(({ key, title, source }) => ({ key, title, spreadsheet: source })), activeKey: '', activeSheet: null, selectedId: '', library: { configured: false, favorites: [], history: [] }, favoritesOnly: false };
+        let completionRequest = 0;
+        const elements = {
+            dashboard: document.querySelector('#dashboard'), dashboardTools: document.querySelector('#dashboardTools'), workspace: document.querySelector('.workspace'), sheetCards: document.querySelector('#sheetCards'), refreshButton: document.querySelector('#refreshButton'),
+            favoritesButton: document.querySelector('#favoritesButton'), sheetPicker: document.querySelector('#sheetPicker'), detailPanel: document.querySelector('.detail-panel'), closeDetailButton: document.querySelector('#closeDetailButton'),
+            activeSheetName: document.querySelector('#activeSheetName'), activeSheetSummary: document.querySelector('#activeSheetSummary'), addButton: document.querySelector('#addButton'), listTools: document.querySelector('#listTools'), searchInput: document.querySelector('#searchInput'), sheetIncludes: document.querySelector('#sheetIncludes'), tableWrap: document.querySelector('#tableWrap'), detailContent: document.querySelector('#detailContent'),
+            addModal: document.querySelector('#addModal'), addModalTitle: document.querySelector('#addModalTitle'), addModalDescription: document.querySelector('#addModalDescription'), addForm: document.querySelector('#addForm'), closeModalButton: document.querySelector('#closeModalButton'), toast: document.querySelector('#toast')
+        };
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
+        }
+        function formatText(value, fallback = '—') {
+            const text = String(value || '').trim();
+            return text ? escapeHtml(text).replace(/\n/g, '<br>') : fallback;
+        }
+        function showToast(message, error = false) {
+            elements.toast.textContent = message;
+            elements.toast.classList.toggle('error', error);
+            elements.toast.hidden = false;
+            clearTimeout(showToast.timer);
+            showToast.timer = setTimeout(() => { elements.toast.hidden = true; }, 4200);
+        }
+        async function api(path, options = {}) {
+            if (location.protocol === 'file:') throw new Error('Open the website URL to load your sheets. A saved HTML file cannot reach the bot server.');
+            const headers = new Headers(options.headers || {});
+            if (options.body) headers.set('Content-Type', 'application/json');
+            const response = await fetch(path, { ...options, headers, credentials: 'same-origin' });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(body.message || 'The request could not be completed.');
+            return body;
+        }
+        function cardSummary(sheet) {
+            if (sheet.error) return sheet.error;
+            const summary = sheet.summary || {};
+            const bits = [`${summary.total || 0} items`];
+            if (summary.watched !== null && summary.watched !== undefined) bits.push(`${summary.watched} watched`);
+            if (summary.repeats !== null && summary.repeats !== undefined) bits.push(`${summary.repeats} repeats`);
+            if (summary.rated) bits.push(`${summary.rated} rated`);
+            return bits.join(' · ');
+        }
+        function renderCards() {
+            const labels = { 'conan-episodes': 'Conan Eps', 'conan-movies': 'Conan Films', 'watchlist-movies': 'Movies', 'watchlist-series': 'Series' };
+            elements.sheetPicker.innerHTML = state.catalog.map(sheet => `<button class="sheet-option ${sheet.key === state.activeKey ? 'active' : ''}" type="button" role="tab" aria-label="${escapeHtml(sheet.title || sheet.key)}" aria-selected="${sheet.key === state.activeKey}" data-sheet-key="${escapeHtml(sheet.key)}">${escapeHtml(labels[sheet.key] || sheet.title || sheet.key)}</button>`).join('');
+            elements.sheetCards.innerHTML = state.catalog.map(sheet => `
+                <button class="sheet-card ${sheet.key === state.activeKey ? 'active' : ''} ${sheet.error ? 'error' : ''}" type="button" data-sheet-key="${escapeHtml(sheet.key)}" ${sheet.error ? 'disabled' : ''}>
+                    <div class="sheet-card__source">${escapeHtml(sheet.spreadsheet || 'Unavailable')}</div>
+                    <h3>${escapeHtml(sheet.title || sheet.key)}</h3>
+                    <div class="card-summary">${escapeHtml(cardSummary(sheet))}</div>
+                </button>`).join('');
+        }
+        function renderOverview(key = '', error = null) {
+            const selected = sheetGuide.find(sheet => sheet.key === key);
+            const filePreview = location.protocol === 'file:';
+            const message = filePreview ? 'This saved file can show the sheet guide. Open your live website to see actual entries.' : error ? error.message : 'Choose a sheet to see its entries and details.';
+            elements.tableWrap.innerHTML = `<div class="sheet-overview">
+                <div class="overview-heading"><div class="overview-mark" aria-hidden="true">▦</div><div><h3>${selected ? escapeHtml(selected.title) : 'What each sheet includes'}</h3><p>${escapeHtml(message)}</p></div></div>
+                <div class="overview-grid">${sheetGuide.map(sheet => {
+                    const summary = state.catalog.find(item => item.key === sheet.key)?.summary;
+                    const count = summary && Number.isFinite(Number(summary.total)) ? `${summary.total} items` : 'Preview';
+                    return `<button class="overview-card ${sheet.key === key ? 'active' : ''}" type="button" data-overview-sheet="${escapeHtml(sheet.key)}" aria-label="Open ${escapeHtml(sheet.title)}">
+                        <span class="overview-card-top"><span class="overview-card-source">${escapeHtml(sheet.source)}</span><span class="overview-card-count">${escapeHtml(count)}</span></span>
+                        <strong>${escapeHtml(sheet.title)}</strong><p>${escapeHtml(sheet.description)}</p>
+                        <span class="overview-fields">${sheet.fields.map(field => `<span>${escapeHtml(field)}</span>`).join('')}</span>
+                    </button>`;
+                }).join('')}</div>
+                ${selected ? '<p class="overview-foot">Select another sheet above or from these cards. Live entries appear here when the website is connected.</p>' : ''}
+            </div>`;
+        }
+        function currentItems() {
+            const needle = elements.searchInput.value.trim().toLocaleLowerCase();
+            const items = state.activeSheet?.items || [];
+            return items.filter(item => {
+                const matchesSearch = !needle || [item.title, item.state, item.rating, item.highlights, item.notes].join(' ').toLocaleLowerCase().includes(needle);
+                return matchesSearch && (!state.favoritesOnly || isFavorite(item));
+            });
+        }
+        function itemKey(item) { return `${state.activeKey}:${String(item.title || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase()}`; }
+        function isFavorite(item) { return state.library.favorites.some(entry => entry.item_key === itemKey(item)); }
+        function lastWatched(item) { return state.library.history.find(entry => entry.item_key === itemKey(item)) || null; }
+        function formatWatchDate(value) {
+            if (!value) return 'Not watched yet';
+            return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+        }
+        function formatCompletionDate(value) {
+            if (!value || Number.isNaN(Date.parse(value))) return 'Not recorded';
+            const date = new Date(value);
+            const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuwait', day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+            const time = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kuwait', hour: 'numeric', minute: '2-digit', hour12: true }).format(date);
+            return `${day} · ${time}`;
+        }
+        function completionDays(startedAt, finishedAt) {
+            const elapsed = Date.parse(finishedAt) - Date.parse(startedAt);
+            if (!Number.isFinite(elapsed)) return '—';
+            if (elapsed < 0) return 'Check the start date in History';
+            if (elapsed === 0) return '0 days';
+            if (elapsed < 86400000) return 'Less than 1 day';
+            const days = Math.round(elapsed / 8640000) / 10;
+            return `${days} ${days === 1 ? 'day' : 'days'}`;
+        }
+        function badgeFor(item) {
+            if (state.activeKey === 'watchlist-series') return `<span class="badge ${item.finished ? 'finished' : 'series'}"${item.finished ? ' title="Finished"' : ''}>${escapeHtml(item.state)}</span>`;
+            if (item.watched === true) return '<span class="badge good">Watched</span>';
+            if (item.watched === false) return '<span class="badge neutral">Not watched</span>';
+            return `<span class="badge neutral">${escapeHtml(item.state || 'No state')}</span>`;
+        }
+        function seriesActions(item) {
+            if (state.activeKey !== 'watchlist-series') return '—';
+            if (item.finished) return '<span class="badge finished">Finished</span>';
+            const encodedTitle = encodeURIComponent(item.title);
+            return `<div class="row-actions" data-item-actions="${encodedTitle}">
+                <button class="mini-btn" type="button" data-progress="episode-down">Episode −</button>
+                <button class="mini-btn" type="button" data-progress="episode-up">Episode +</button>
+                <button class="mini-btn" type="button" data-progress="season-down">Season −</button>
+                <button class="mini-btn" type="button" data-progress="season-up">Season +</button>
+                <button class="mini-btn" type="button" data-finished="true">Finished</button>
+            </div>`;
+        }
+        function movieAction(item) {
+            if (state.activeKey !== 'watchlist-movies') return '';
+            return `<button class="mini-btn" type="button" data-movie-watched="${!item.watched}" aria-label="Mark ${escapeHtml(item.title)} as ${item.watched ? 'not watched' : 'watched'}">${item.watched ? 'Mark not watched' : 'Mark watched'}</button>`;
+        }
+        function favoriteAction(item) {
+            const favorite = isFavorite(item);
+            return `<button class="mini-btn" type="button" data-favorite="${!favorite}" aria-label="${favorite ? 'Remove' : 'Add'} ${escapeHtml(item.title)} ${favorite ? 'from' : 'to'} favorites">${favorite ? '★ Favorite' : '☆ Favorite'}</button>`;
+        }
+        function renderTable() {
+            const items = currentItems();
+            if (!state.activeSheet) {
+                renderOverview(state.activeKey);
+                return;
+            }
+            if (!items.length) {
+                elements.tableWrap.innerHTML = '<div class="empty">No matching entries were found.</div>';
+                return;
+            }
+            elements.tableWrap.innerHTML = `<table><thead><tr><th>Title</th><th>State</th><th>Rating</th><th>أبرز الأحداث</th><th>${state.activeKey === 'watchlist-series' ? 'Progress' : 'Notes'}</th></tr></thead><tbody>${items.map(item => `
+                <tr data-item-id="${escapeHtml(item.id)}" class="${item.id === state.selectedId ? 'selected' : ''}">
+                    <td data-label="Title"><div class="item-title" dir="auto">${escapeHtml(item.title)}</div>${favoriteAction(item)}</td>
+                    <td data-label="State">${badgeFor(item)} ${movieAction(item)}</td>
+                    <td data-label="Rating">${formatText(item.rating)}</td>
+                    <td data-label="Highlights"><div class="clip" dir="auto">${formatText(item.highlights)}</div></td>
+                    <td data-label="${state.activeKey === 'watchlist-series' ? 'Progress' : 'Notes'}">${state.activeKey === 'watchlist-series' ? seriesActions(item) : `<div class="clip" dir="auto">${formatText(item.notes)}</div>`}</td>
+                </tr>`).join('')}</tbody></table>`;
+        }
+        function selectedItem() { return state.activeSheet?.items.find(item => item.id === state.selectedId); }
+        function renderDetail() {
+            const requestId = ++completionRequest;
+            const item = selectedItem();
+            elements.workspace.classList.toggle('has-selection', Boolean(item));
+            elements.detailPanel.classList.toggle('has-selection', Boolean(item));
+            document.body.classList.toggle('detail-open', Boolean(item) && matchMedia('(max-width: 650px)').matches);
+            if (!item) {
+                elements.detailContent.innerHTML = '<div class="empty-detail">Select an item to see its full state, rating, highlights, and notes.</div>';
+                return;
+            }
+            const favorite = isFavorite(item);
+            const favoriteButton = `<button class="btn ${state.activeKey === 'watchlist-series' ? 'series-favorite' : 'btn-secondary'}" type="button" data-detail-favorite="${!favorite}">${favorite ? '★ Favorite' : '☆ Add to favorites'}</button>`;
+            const seriesControls = state.activeKey === 'watchlist-series' ? `<section class="series-actions-card" aria-label="Progress controls">
+                <div class="series-actions-head"><h3>Progress controls</h3>${item.finished ? '<span class="badge finished">Finished</span>' : badgeFor(item)}</div>
+                ${item.finished ? '<p class="series-finished-hint">This show is marked finished. Its episode stays visible in the sheet.</p>' : `<div class="series-stepper-list">
+                    <div class="series-stepper"><div><strong>Episode</strong><small>Move one episode</small></div><div class="series-stepper-buttons"><button type="button" data-detail-progress="episode-down" aria-label="Previous episode">−</button><button type="button" data-detail-progress="episode-up" aria-label="Next episode">+</button></div></div>
+                    <div class="series-stepper"><div><strong>Season</strong><small>Starts at episode 1</small></div><div class="series-stepper-buttons"><button type="button" data-detail-progress="season-down" aria-label="Previous season">−</button><button type="button" data-detail-progress="season-up" aria-label="Next season">+</button></div></div>
+                </div>`}
+                <div class="series-actions-footer ${item.finished ? 'single' : ''}">${favoriteButton}${item.finished ? '' : '<button class="btn series-finish" type="button" data-detail-finished="true">✓ Mark finished</button>'}</div>
+            </section>` : '';
+            const movieControl = state.activeKey === 'watchlist-movies' ? `<div class="progress-box"><button class="btn btn-secondary" type="button" data-detail-movie-watched="${!item.watched}">${item.watched ? 'Mark not watched' : 'Mark watched'}</button></div>` : '';
+            const otherFavorite = state.activeKey === 'watchlist-series' ? '' : `<div class="progress-box">${favoriteButton}</div>`;
+            const watch = lastWatched(item);
+            const watchedLabel = watch ? `${formatWatchDate(watch.watched_at)}${watch.season ? ` · S${watch.season}.E${watch.episode}` : ''}` : 'Not watched yet';
+            const completion = state.activeKey === 'watchlist-series' && item.finished ? `
+                    <div class="meta-block"><span class="meta-label" data-series-first-label>First episode</span><div class="meta-value" data-series-first>Loading…</div></div>
+                    <div class="meta-block"><span class="meta-label" data-series-last-label>Last episode</span><div class="meta-value" data-series-last>Loading…</div></div>
+                    <div class="meta-block"><span class="meta-label">Time to finish</span><div class="meta-value completion-days" data-series-days>—</div></div>` : '';
+            elements.detailContent.innerHTML = `
+                <div class="eyebrow">${escapeHtml(state.activeSheet.title)}</div>
+                <h3 class="detail-title" dir="auto">${escapeHtml(item.title)}</h3>
+                ${seriesControls}
+                <div class="meta-list">
+                    <div class="meta-block"><span class="meta-label">State</span><div class="meta-value">${state.activeKey === 'watchlist-series' ? badgeFor(item) : escapeHtml(item.state || 'Not set')}</div></div>
+                    <div class="meta-block"><span class="meta-label">Rating</span><div class="meta-value">${formatText(item.rating)}</div></div>
+                    <div class="meta-block"><span class="meta-label">أبرز الأحداث</span><div class="meta-value" dir="auto">${formatText(item.highlights)}</div></div>
+                    <div class="meta-block"><span class="meta-label">Notes</span><div class="meta-value" dir="auto">${formatText(item.notes)}</div></div>
+                    ${state.activeKey === 'watchlist-series' ? '' : `<div class="meta-block"><span class="meta-label">Favorite</span><div class="meta-value">${favorite ? '★ Saved in favorites' : 'Not saved'}</div></div>`}
+                    <div class="meta-block"><span class="meta-label">Last watched</span><div class="meta-value">${escapeHtml(watchedLabel)}</div></div>
+                    ${completion}
+                    <div class="meta-block"><span class="meta-label">Sheet position</span><div class="meta-value">Row ${escapeHtml(item.row)} · ${escapeHtml(item.side)} side</div></div>
+                </div>${movieControl}${otherFavorite}`;
+            if (completion) api(`/api/sheet-dashboard/watchlist-series/${encodeURIComponent(item.title)}/timeline`)
+                .then(result => {
+                    if (requestId !== completionRequest) return;
+                    elements.detailContent.querySelector('[data-series-first-label]').textContent = result.first ? `First episode · ${result.first.episode}` : 'First episode';
+                    elements.detailContent.querySelector('[data-series-first]').textContent = result.first ? formatCompletionDate(result.first.watchedAt) : 'No episode in History';
+                    elements.detailContent.querySelector('[data-series-last-label]').textContent = result.last ? `Last episode · ${result.last.episode}` : 'Last episode';
+                    elements.detailContent.querySelector('[data-series-last]').textContent = result.last ? formatCompletionDate(result.last.watchedAt) : 'No episode in History';
+                    if (result.first && result.last) elements.detailContent.querySelector('[data-series-days]').textContent = completionDays(result.first.watchedAt, result.last.watchedAt);
+                })
+                .catch(error => {
+                    if (requestId !== completionRequest) return;
+                    elements.detailContent.querySelector('[data-series-first]').textContent = error.message;
+                    elements.detailContent.querySelector('[data-series-last]').textContent = '—';
+                });
+        }
+        function updateActiveHeader() {
+            const sheet = state.activeSheet;
+            if (!sheet) return;
+            const summary = sheet.summary || {};
+            const bits = [`${summary.total || 0} items`];
+            if (summary.watched !== null && summary.watched !== undefined) bits.push(`${summary.watched} watched`, `${summary.remaining} remaining`);
+            if (summary.repeats !== null && summary.repeats !== undefined) bits.push(`${summary.repeats} total repeats`);
+            bits.push(`${summary.rated || 0} rated`);
+            elements.activeSheetName.textContent = sheet.title;
+            elements.activeSheetSummary.textContent = `${sheet.spreadsheet} · ${sheet.sheetName} · ${bits.join(' · ')}`;
+            const guide = sheetGuide.find(item => item.key === state.activeKey);
+            elements.sheetIncludes.innerHTML = `<span class="sheet-includes-label">Includes</span>${(guide?.fields || []).map(field => `<span class="sheet-includes-chip">${escapeHtml(field)}</span>`).join('')}`;
+            elements.sheetIncludes.hidden = !guide;
+            const canAdd = ['conan-episodes', 'watchlist-movies', 'watchlist-series'].includes(state.activeKey);
+            elements.addButton.disabled = !canAdd;
+            elements.addButton.textContent = state.activeKey === 'conan-episodes' ? 'Add episode' : state.activeKey === 'watchlist-series' ? 'Add series' : 'Add movie';
+        }
+        async function loadSheet(key, keepTitle = '') {
+            state.activeKey = key;
+            state.selectedId = '';
+            elements.tableWrap.classList.add('loading');
+            elements.tableWrap.innerHTML = '';
+            renderCards();
+            try {
+                const sheet = await api(`/api/sheet-dashboard/${encodeURIComponent(key)}`);
+                state.activeSheet = sheet;
+                const selected = sheet.items.find(item => item.title === keepTitle);
+                if (selected) state.selectedId = selected.id;
+                elements.searchInput.disabled = false;
+                elements.listTools.hidden = false;
+                updateActiveHeader();
+                renderTable();
+                renderDetail();
+                renderCards();
+            } catch (error) {
+                state.activeSheet = null;
+                const guide = sheetGuide.find(sheet => sheet.key === key);
+                elements.activeSheetName.textContent = guide?.title || 'Choose a sheet';
+                elements.activeSheetSummary.textContent = 'What this sheet contains';
+                elements.addButton.disabled = true;
+                elements.searchInput.disabled = true;
+                elements.listTools.hidden = true;
+                elements.sheetIncludes.hidden = true;
+                renderOverview(key, error);
+                renderDetail();
+                if (location.protocol !== 'file:') showToast(error.message, true);
+            } finally { elements.tableWrap.classList.remove('loading'); }
+        }
+        async function loadCatalog(initial = false) {
+            const catalog = await api('/api/sheet-dashboard/catalog');
+            state.catalog = catalog.sheets || [];
+            renderCards();
+            const usable = state.catalog.find(sheet => !sheet.error);
+            if (initial && usable && !state.activeKey) await loadSheet(usable.key);
+        }
+        async function loadLibrary() {
+            try {
+                state.library = await api('/api/library');
+                elements.favoritesButton.disabled = !state.library.configured;
+                if (!state.library.configured) elements.favoritesButton.title = 'Add Supabase settings in Render to enable favorites and watch history.';
+            } catch (error) {
+                state.library = { configured: false, favorites: [], history: [] };
+                elements.favoritesButton.disabled = true;
+                console.error(error);
+            }
+        }
+        function closeModal() { elements.addModal.hidden = true; elements.addForm.innerHTML = ''; }
+        function fieldHtml(name, label, type = 'text', required = false, hint = '') {
+            const control = type === 'textarea' ? `<textarea id="field-${name}" name="${name}" ${required ? 'required' : ''}></textarea>` : `<input id="field-${name}" name="${name}" type="${type}" ${required ? 'required' : ''}>`;
+            return `<div class="field"><label for="field-${name}">${label}${required ? ' *' : ''}</label>${control}${hint ? `<small>${hint}</small>` : ''}</div>`;
+        }
+        function openAddModal() {
+            const key = state.activeKey;
+            if (key === 'conan-episodes') {
+                elements.addModalTitle.textContent = 'Add Conan episode';
+                elements.addModalDescription.textContent = 'The episode will be placed in Conan’s numeric order.';
+                elements.addForm.innerHTML = fieldHtml('episode', 'Episode number', 'text', true, 'Example: 1156') + fieldHtml('highlights', 'أبرز الأحداث', 'textarea') + '<p class="form-error" id="addError"></p><div class="modal-actions"><button class="btn btn-secondary" type="button" data-close-modal>Cancel</button><button class="btn btn-primary" type="submit">Add episode</button></div>';
+            } else if (key === 'watchlist-movies' || key === 'watchlist-series') {
+                const series = key === 'watchlist-series';
+                elements.addModalTitle.textContent = series ? 'Add series' : 'Add movie';
+                elements.addModalDescription.textContent = 'This keeps your existing Watch List order.';
+                elements.addForm.innerHTML = fieldHtml('title', series ? 'Series title' : 'Movie title', 'text', true) + (series ? fieldHtml('status', 'Starting state', 'text', false, 'Default: S1.E1') : '') + fieldHtml('rating', 'Rating', 'text') + fieldHtml('highlights', 'أبرز الأحداث', 'textarea') + fieldHtml('notes', 'Notes', 'textarea') + '<p class="form-error" id="addError"></p><div class="modal-actions"><button class="btn btn-secondary" type="button" data-close-modal>Cancel</button><button class="btn btn-primary" type="submit">Add item</button></div>';
+            } else { return; }
+            elements.addModal.hidden = false;
+            elements.addModal.querySelector('input, textarea')?.focus();
+        }
+        async function changeProgress(title, action) {
+            try {
+                const result = await api(`/api/sheet-dashboard/watchlist-series/${encodeURIComponent(title)}/progress`, { method: 'PATCH', body: JSON.stringify({ action }) });
+                showToast(result.message);
+                if (result.warning) showToast(result.warning, true);
+                await Promise.all([loadLibrary(), loadSheet('watchlist-series', title), loadCatalog(false)]);
+            } catch (error) { showToast(error.message, true); }
+        }
+        async function changeMovieWatched(item, watched, button) {
+            button.disabled = true;
+            try {
+                const result = await api(`/api/sheet-dashboard/watchlist-movies/${encodeURIComponent(item.title)}/watched`, { method: 'PATCH', body: JSON.stringify({ watched }) });
+                showToast(result.warning || result.message, Boolean(result.warning));
+                await Promise.all([loadLibrary(), loadSheet('watchlist-movies', item.title), loadCatalog(false)]);
+            } catch (error) {
+                showToast(error.message, true);
+                button.disabled = false;
+            }
+        }
+        async function changeFavorite(item, favorite, button) {
+            button.disabled = true;
+            try {
+                const result = await api('/api/library/favorites', { method: 'PATCH', body: JSON.stringify({ sheetKey: state.activeKey, title: item.title, favorite }) });
+                await loadLibrary();
+                renderTable();
+                renderDetail();
+                showToast(result.message);
+            } catch (error) {
+                showToast(error.message, true);
+                button.disabled = false;
+            }
+        }
+        async function finishSeries(item, button) {
+            button.disabled = true;
+            try {
+                const result = await api(`/api/sheet-dashboard/watchlist-series/${encodeURIComponent(item.title)}/finished`, { method: 'PATCH' });
+                item.finished = true;
+                item.finishedAt = result.finishedAt || null;
+                item.state = result.status || item.state;
+                renderTable();
+                renderDetail();
+                showToast(result.warning || result.message, Boolean(result.warning));
+            } catch (error) {
+                showToast(error.message, true);
+                button.disabled = false;
+            }
+        }
+
+        elements.sheetCards.addEventListener('click', event => {
+            const card = event.target.closest('[data-sheet-key]');
+            if (card?.dataset.sheetKey) loadSheet(card.dataset.sheetKey);
+        });
+        elements.sheetPicker.addEventListener('click', event => { const option = event.target.closest('[data-sheet-key]'); if (option && !option.disabled) loadSheet(option.dataset.sheetKey); });
+        elements.tableWrap.addEventListener('click', event => { const card = event.target.closest('[data-overview-sheet]'); if (card) loadSheet(card.dataset.overviewSheet); });
+        elements.searchInput.addEventListener('input', renderTable);
+        elements.tableWrap.addEventListener('click', event => {
+            const movieButton = event.target.closest('[data-movie-watched]');
+            if (movieButton) {
+                event.stopPropagation();
+                const itemId = movieButton.closest('[data-item-id]').dataset.itemId;
+                const item = state.activeSheet?.items.find(entry => entry.id === itemId);
+                if (item) return changeMovieWatched(item, movieButton.dataset.movieWatched === 'true', movieButton);
+            }
+            const favoriteButton = event.target.closest('[data-favorite]');
+            if (favoriteButton) {
+                event.stopPropagation();
+                const itemId = favoriteButton.closest('[data-item-id]').dataset.itemId;
+                const item = state.activeSheet?.items.find(entry => entry.id === itemId);
+                if (item) return changeFavorite(item, favoriteButton.dataset.favorite === 'true', favoriteButton);
+            }
+            const finishedButton = event.target.closest('[data-finished]');
+            if (finishedButton) {
+                event.stopPropagation();
+                const itemId = finishedButton.closest('[data-item-id]').dataset.itemId;
+                const item = state.activeSheet?.items.find(entry => entry.id === itemId);
+                if (item) return finishSeries(item, finishedButton);
+            }
+            const action = event.target.closest('[data-progress]');
+            if (action) {
+                event.stopPropagation();
+                const title = decodeURIComponent(action.closest('[data-item-actions]').dataset.itemActions);
+                return changeProgress(title, action.dataset.progress);
+            }
+            const row = event.target.closest('[data-item-id]');
+            if (row) { state.selectedId = row.dataset.itemId; renderTable(); renderDetail(); }
+        });
+        elements.detailContent.addEventListener('click', event => {
+            const movieButton = event.target.closest('[data-detail-movie-watched]');
+            const favoriteButton = event.target.closest('[data-detail-favorite]');
+            const finishedButton = event.target.closest('[data-detail-finished]');
+            const button = event.target.closest('[data-detail-progress]');
+            const item = selectedItem();
+            if (movieButton && item) return changeMovieWatched(item, movieButton.dataset.detailMovieWatched === 'true', movieButton);
+            if (favoriteButton && item) return changeFavorite(item, favoriteButton.dataset.detailFavorite === 'true', favoriteButton);
+            if (finishedButton && item) return finishSeries(item, finishedButton);
+            if (button && item) changeProgress(item.title, button.dataset.detailProgress);
+        });
+        elements.addButton.addEventListener('click', openAddModal);
+        elements.closeDetailButton.addEventListener('click', () => { state.selectedId = ''; renderDetail(); renderTable(); });
+        elements.closeModalButton.addEventListener('click', closeModal);
+        elements.addModal.addEventListener('click', event => { if (event.target === elements.addModal || event.target.closest('[data-close-modal]')) closeModal(); });
+        elements.addForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            const errorBox = document.querySelector('#addError');
+            const data = Object.fromEntries(new FormData(elements.addForm));
+            const route = state.activeKey === 'conan-episodes' ? '/api/sheet-dashboard/conan-episodes' : state.activeKey === 'watchlist-movies' ? '/api/sheet-dashboard/watchlist-movies' : '/api/sheet-dashboard/watchlist-series';
+            const submit = elements.addForm.querySelector('[type="submit"]');
+            submit.disabled = true; errorBox.textContent = '';
+            try {
+                const result = await api(route, { method: 'POST', body: JSON.stringify(data) });
+                closeModal(); showToast(result.message);
+                await Promise.all([loadSheet(state.activeKey, data.title || data.episode), loadCatalog(false)]);
+            } catch (error) { errorBox.textContent = error.message; } finally { submit.disabled = false; }
+        });
+        elements.refreshButton.addEventListener('click', async () => {
+            try { await Promise.all([loadLibrary(), loadCatalog(false), state.activeKey ? loadSheet(state.activeKey, selectedItem()?.title) : Promise.resolve()]); showToast('Sheets refreshed.'); } catch (error) { showToast(error.message, true); }
+        });
+        elements.favoritesButton.addEventListener('click', () => {
+            state.favoritesOnly = !state.favoritesOnly;
+            elements.favoritesButton.classList.toggle('active', state.favoritesOnly);
+            elements.favoritesButton.setAttribute('aria-pressed', String(state.favoritesOnly));
+            elements.favoritesButton.textContent = state.favoritesOnly ? '★ Showing favorites' : '★ Favorites';
+            renderTable();
+        });
+        renderCards();
+        renderOverview();
+        if (location.protocol === 'file:') elements.refreshButton.disabled = true;
+        Promise.all([loadLibrary(), loadCatalog(true)]).catch(error => {
+            renderOverview(state.activeKey, error);
+            if (location.protocol !== 'file:') showToast(error.message, true);
+        });
+    </script>
+</body>
+</html>

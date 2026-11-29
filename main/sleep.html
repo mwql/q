@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sleep Scheduler & Cycle Calculator | mwq-dev.top</title>
-    <meta name="description" content="Calculate optimal sleep cycles, target wake-up times, and avoid mid-cycle grogginess with the Sleep Scheduler on mwq-dev.top.">
+    <meta name="description" content="Plan a bedtime or wake-up time with clear overnight calculations and practical sleep-duration guidance.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="/favicon.png">
     <style>
         :root {
             --primary: #6366f1;
@@ -56,8 +57,27 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 2rem;
-            flex-wrap: wrap;
-            gap: 0.75rem;
+            width: 100%;
+            gap: 1rem;
+        }
+
+        .brand-logo {
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+        }
+
+        .brand-img {
+            height: 2rem;
+            max-width: 160px;
+            object-fit: contain;
+            display: block;
+        }
+
+        .nav-buttons {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
         .nav-btn {
@@ -73,6 +93,7 @@
             font-size: 0.85rem;
             font-weight: 500;
             transition: var(--transition);
+            white-space: nowrap;
         }
 
         .nav-btn:hover {
@@ -156,6 +177,9 @@
             padding: 1.75rem;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
             margin-bottom: 2rem;
+            width: 100%;
+            box-sizing: border-box;
+            overflow: hidden;
         }
 
         /* Tabs */
@@ -223,7 +247,16 @@
             display: flex;
             flex-direction: column;
             gap: 0.5rem;
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
         }
+
+        .time-field-row { display: flex; gap: .6rem; align-items: stretch; }
+        .time-field-row .sleep-input { flex: 1; }
+        .time-now-btn { border: 1px solid rgba(165,180,252,.35); border-radius: .85rem; background: rgba(99,102,241,.16); color: #e0e7ff; padding: .65rem .9rem; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+        .time-now-btn:hover { background: rgba(99,102,241,.3); }
+        .input-help { color: var(--text-dim); font-size: .82rem; line-height: 1.5; }
 
         .input-label {
             font-size: 0.85rem;
@@ -244,6 +277,9 @@
             outline: none;
             transition: var(--transition);
             width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
         }
 
         .sleep-input:focus {
@@ -260,9 +296,17 @@
         .input-row {
             display: flex;
             gap: 1rem;
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
         }
 
-        .flex-1 { flex: 1; }
+        .flex-1 { 
+            flex: 1; 
+            min-width: 0;
+            width: 100%;
+            box-sizing: border-box;
+        }
 
         /* Presets */
         .presets-container {
@@ -329,6 +373,13 @@
             color: var(--text-dim);
             line-height: 1.45;
         }
+
+        .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1.25rem; width: 100%; }
+        .result-cell { padding: 1rem; border-radius: .8rem; background: rgba(15, 23, 42, .6); border: 1px solid rgba(255,255,255,.08); text-align: left; }
+        .result-cell .result-label { display: block; }
+        .result-cell .result-value { display: block; margin: 0; font-size: 1.35rem; }
+        .feeling-result { width: 100%; }
+        @media (max-width: 480px) { .result-grid { grid-template-columns: 1fr; } }
 
         /* Evaluation Badges */
         .eval-badge {
@@ -461,7 +512,7 @@
 
         @media (max-width: 480px) {
             .card {
-                padding: 1.25rem;
+                padding: 1rem;
             }
             .suggestion-item {
                 flex-direction: column;
@@ -471,6 +522,54 @@
             .suggestion-btn {
                 align-self: flex-end;
             }
+            body {
+                padding: 1rem 0.65rem 2rem 0.65rem;
+            }
+            .container {
+                width: 100%;
+                min-width: 0;
+            }
+            .sleep-input {
+                width: 100%;
+                min-width: 0;
+                font-size: 1rem;
+                box-sizing: border-box;
+            }
+            .input-row {
+                flex-direction: column;
+                gap: 0.75rem;
+            }
+            .input-row .input-group,
+            .input-row .flex-1 {
+                width: 100% !important;
+                flex: unset;
+            }
+            .presets-container {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+            .preset-btn {
+                width: 100%;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+            .top-nav {
+                justify-content: space-between;
+                gap: 0.5rem;
+                margin-bottom: 1.5rem;
+            }
+            .brand-img {
+                height: 1.65rem;
+                max-width: 135px;
+            }
+            .nav-btn {
+                padding: 0.35rem 0.75rem;
+                font-size: 0.8rem;
+            }
+            .clock-badge {
+                font-size: 0.78rem;
+            }
         }
     </style>
 </head>
@@ -478,15 +577,15 @@
     <div class="container">
         <!-- Top Nav Bar -->
         <nav class="top-nav">
-            <a href="/" class="nav-btn">
-                <span>← mwq-dev.top</span>
+            <a href="/" class="brand-logo" aria-label="Home">
+                <img src="/logo-horizontal-dark-transparent.png" alt="MWQ Logo" class="brand-img">
             </a>
-            <div style="display: flex; gap: 0.5rem;">
-                <a href="/dis" class="nav-btn">
-                    <span>🤖 Discord Dashboard (/dis)</span>
+            <div class="nav-buttons">
+                <a href="/" class="nav-btn">
+                    <span>Home</span>
                 </a>
                 <a href="/about" class="nav-btn">
-                    <span>About Mahdi</span>
+                    <span>About</span>
                 </a>
             </div>
         </nav>
@@ -496,7 +595,7 @@
             <div class="header-icon">🌙</div>
             <h1>Sleep Scheduler</h1>
             <p class="subtitle">
-                Optimize your rest cycles &bull; 
+                Plan your rest &bull; 
                 <span class="clock-badge">
                     <span class="pulse-dot"></span>
                     Kuwait: <span id="kuwait-clock">--:-- --</span>
@@ -518,28 +617,39 @@
                 <!-- Mode 1 Panel: Calculate Sleep Duration -->
                 <div id="sleep-panel-1" class="sleep-panel active">
                     <div class="input-group">
-                        <label class="input-label">Sleep Start Time</label>
-                        <input type="time" id="sleep-start" class="sleep-input" value="23:00">
+                        <label class="input-label" for="sleep-start">Sleep Start Time</label>
+                        <div class="time-field-row">
+                            <input type="time" id="sleep-start" class="sleep-input">
+                            <button class="time-now-btn" id="use-current-time" type="button">Use now</button>
+                        </div>
+                        <span class="input-help">Set to the current Kuwait time when this page opens. You can change it anytime.</span>
                     </div>
                     <div class="input-group" style="margin-top: 1rem;">
-                        <label class="input-label">Target Wake-up Time</label>
-                        <input type="time" id="sleep-end" class="sleep-input" value="07:00">
+                        <label class="input-label" for="sleep-end">Target Wake-up Time</label>
+                        <input type="time" id="sleep-end" class="sleep-input">
                     </div>
-
                     <div class="sleep-result">
-                        <span class="result-label">Calculated Sleep Duration</span>
-                        <span id="sleep-duration-output" class="result-value">8 hours and 0 minutes</span>
-                        
-                        <!-- Dynamic Status Badge -->
-                        <div id="sleep-eval-badge" class="eval-badge">--</div>
-                        
-                        <!-- Evaluation Verdict -->
+                        <div class="feeling-result">
+                            <span class="result-label">1 · How you may feel</span>
+                            <div id="sleep-eval-badge" class="eval-badge">Calculating…</div>
+                        </div>
                         <span id="sleep-eval-verdict" class="result-subtext" style="margin-top: 0.25rem;">--</span>
+                        <div class="result-grid">
+                            <div class="result-cell">
+                                <span class="result-label">2 · Wake-up time</span>
+                                <span id="sleep-wake-output" class="result-value">--</span>
+                            </div>
+                            <div class="result-cell">
+                                <span class="result-label">3 · Sleep hours</span>
+                                <span id="sleep-duration-output" class="result-value">--</span>
+                            </div>
+                        </div>
+                        <span id="sleep-date-output" class="result-subtext" style="margin-top: .75rem;"></span>
                     </div>
 
                     <!-- Suggestions Box -->
                     <div id="sleep-suggestions-box" class="suggestions-box">
-                        <span class="suggestions-title">💡 Recommended Adjustments (Full Cycles)</span>
+                        <span class="suggestions-title">4 · Suggested sleep start times for 8–10 hours</span>
                         <div id="sleep-suggestions-list" style="display: flex; flex-direction: column; gap: 0.5rem;">
                             <!-- Dynamic suggestions -->
                         </div>
@@ -550,35 +660,38 @@
                 <div id="sleep-panel-2" class="sleep-panel">
                     <div class="input-row">
                         <div class="input-group flex-1">
-                            <label class="input-label">Hours</label>
+                            <label class="input-label" for="wake-hours">Hours</label>
                             <input type="number" id="wake-hours" class="sleep-input" value="8" min="0" max="23">
                         </div>
                         <div class="input-group flex-1">
-                            <label class="input-label">Minutes</label>
+                            <label class="input-label" for="wake-minutes">Extra minutes</label>
                             <input type="number" id="wake-minutes" class="sleep-input" value="0" min="0" max="59">
                         </div>
                     </div>
 
                     <div class="presets-container">
                         <button class="preset-btn" onclick="setPreset(0, 20)">⚡ Power Nap (20m)</button>
-                        <button class="preset-btn" onclick="setPreset(1, 30)">🔄 Full Cycle (90m)</button>
-                        <button class="preset-btn" onclick="setPreset(8, 0)">⭐ Recommended (8h)</button>
+                        <button class="preset-btn" onclick="setPreset(8, 0)">🌙 8 hours</button>
+                        <button class="preset-btn" onclick="setPreset(9, 0)">⭐ 9 hours</button>
                     </div>
 
                     <div class="sleep-result">
                         <span class="result-label">Target Wake-up Time</span>
                         <span id="wake-time-output" class="result-value">--:-- --</span>
-                        <span id="wake-confirmation" class="result-subtext">You will sleep for 8 hours and 0 minutes</span>
+                        <span id="wake-confirmation" class="result-subtext">Based on the sleep start time above</span>
+                        <span id="wake-feel-badge" class="eval-badge">--</span>
+                        <span id="wake-feel-verdict" class="result-subtext">--</span>
                     </div>
                 </div>
             </div>
 
             <!-- Science explanation -->
             <div class="science-card">
-                <h3>🧠 How 90-Minute Cycles Work</h3>
+                <h3>🧠 A useful planning guide</h3>
                 <p>
-                    A standard human sleep cycle lasts approximately <strong>90 minutes</strong>, moving through light sleep, deep sleep, and REM. Waking up in the middle of deep sleep causes sleep inertia (grogginess), while waking up at the end of a cycle leaves you refreshed and energized!
+                    This page estimates how you may feel from planned sleep duration. It cannot predict your sleep quality or guarantee how refreshed you will feel. Teens generally need <strong>8–10 hours</strong> of sleep; adults generally need <strong>at least 7 hours</strong>. Sleep cycles vary, so exact 90-minute alarms are not a reliable guarantee.
                 </p>
+                <p><a href="https://www.cdc.gov/sleep/about/index.html" target="_blank" rel="noopener noreferrer">Sleep duration guidance from the CDC</a> · <a href="https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep" target="_blank" rel="noopener noreferrer">Sleep stages from the NIH</a></p>
             </div>
         </div>
 
@@ -588,255 +701,164 @@
     </div>
 
     <script>
-        function switchSleepMode(mode) {
-            const tabContainer = document.querySelector('.sleep-tabs');
-            const tabs = document.querySelectorAll('.sleep-tab');
-            const panel1 = document.getElementById('sleep-panel-1');
-            const panel2 = document.getElementById('sleep-panel-2');
-            
-            tabs.forEach((tab, index) => {
-                if (index === mode - 1) {
-                    tab.classList.add('active');
-                } else {
-                    tab.classList.remove('active');
-                }
-            });
+        const KUWAIT_ZONE = 'Asia/Kuwait';
+        const MINUTES_PER_DAY = 1440;
 
-            if (mode === 1) {
-                tabContainer.classList.remove('mode-2-active');
-                panel2.style.opacity = '0';
-                panel2.style.transform = 'translateY(10px)';
-                setTimeout(() => {
-                    panel2.style.display = 'none';
-                    panel1.style.display = 'block';
-                    panel1.offsetHeight;
-                    panel1.style.opacity = '1';
-                    panel1.style.transform = 'translateY(0)';
-                    calculateMode1();
-                }, 150);
-            } else {
-                tabContainer.classList.add('mode-2-active');
-                panel1.style.opacity = '0';
-                panel1.style.transform = 'translateY(10px)';
-                setTimeout(() => {
-                    panel1.style.display = 'none';
-                    panel2.style.display = 'block';
-                    panel2.offsetHeight;
-                    panel2.style.opacity = '1';
-                    panel2.style.transform = 'translateY(0)';
-                    calculateMode2();
-                }, 150);
-            }
+        function kuwaitParts(date = new Date()) {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: KUWAIT_ZONE, hour: '2-digit', minute: '2-digit',
+                hourCycle: 'h23'
+            }).formatToParts(date);
+            const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+            return { hour: Number(values.hour), minute: Number(values.minute) };
+        }
+
+        function timeValue(totalMinutes) {
+            const normalized = ((totalMinutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+            return `${String(Math.floor(normalized / 60)).padStart(2, '0')}:${String(normalized % 60).padStart(2, '0')}`;
+        }
+
+        function parseTime(value) {
+            if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
+            const [hour, minute] = value.split(':').map(Number);
+            return hour * 60 + minute;
+        }
+
+        function displayTime(totalMinutes) {
+            const minutes = ((totalMinutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+            const hour = Math.floor(minutes / 60);
+            return `${hour % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+        }
+
+        function durationText(minutes) {
+            const hours = Math.floor(minutes / 60);
+            const remainder = minutes % 60;
+            if (!hours) return `${remainder} min`;
+            return remainder ? `${hours} hr ${remainder} min` : `${hours} hr`;
+        }
+
+        function switchSleepMode(mode) {
+            document.querySelectorAll('.sleep-tab').forEach((tab, index) => {
+                const active = index === mode - 1;
+                tab.classList.toggle('active', active);
+                tab.setAttribute('aria-selected', String(active));
+            });
+            document.querySelector('.sleep-tabs').classList.toggle('mode-2-active', mode === 2);
+            document.querySelectorAll('.sleep-panel').forEach((panel, index) => {
+                panel.classList.toggle('active', index === mode - 1);
+                panel.style.display = '';
+                panel.style.opacity = '';
+                panel.style.transform = '';
+            });
+            if (mode === 1) calculateMode1();
+            else calculateMode2();
         }
 
         function calculateMode1() {
-            const startVal = document.getElementById('sleep-start').value;
-            const endVal = document.getElementById('sleep-end').value;
-
-            if (!startVal || !endVal) return;
-
-            const [startH, startM] = startVal.split(':').map(Number);
-            const [endH, endM] = endVal.split(':').map(Number);
-
-            let startMinutes = startH * 60 + startM;
-            let endMinutes = endH * 60 + endM;
-
-            let diffMinutes = endMinutes - startMinutes;
-            if (diffMinutes < 0) {
-                diffMinutes += 24 * 60;
-            }
-
-            const hours = Math.floor(diffMinutes / 60);
-            const minutes = diffMinutes % 60;
-
-            const hourWord = hours === 1 ? 'hour' : 'hours';
-            const minuteWord = minutes === 1 ? 'minute' : 'minutes';
-            document.getElementById('sleep-duration-output').textContent = `${hours} ${hourWord} and ${minutes} ${minuteWord}`;
-
-            evaluateSleepQuality(diffMinutes);
+            const start = parseTime(document.getElementById('sleep-start').value);
+            const end = parseTime(document.getElementById('sleep-end').value);
+            if (start === null || end === null) return;
+            let timeInBed = end - start;
+            if (timeInBed <= 0) timeInBed += MINUTES_PER_DAY;
+            document.getElementById('sleep-wake-output').textContent =
+                `${displayTime(end)} ${end <= start ? 'tomorrow' : 'today'}`;
+            document.getElementById('sleep-duration-output').textContent = durationText(timeInBed);
+            document.getElementById('sleep-date-output').textContent =
+                `From ${displayTime(start)} · Actual sleep may be shorter`;
+            evaluateSleepQuality(timeInBed, end, end <= start);
         }
 
-        function evaluateSleepQuality(totalMinutes) {
+        function feelingForDuration(minutes) {
+            if (minutes <= 30) return { className: 'suboptimal', title: 'Short nap · feeling varies', detail: 'A short nap can help, but it does not replace a full night of sleep.' };
+            if (minutes < 480) return { className: 'poor', title: 'Likely tired · تعبان', detail: 'Less than 8 hours is short for most teens. You may wake up sleepy or less focused.' };
+            if (minutes <= 600) return { className: 'optimal', title: 'More likely refreshed · مصحصح', detail: '8–10 hours gives you a better chance of waking refreshed, though it is not guaranteed.' };
+            return { className: 'suboptimal', title: 'Hard to predict', detail: 'A long time in bed does not always mean good sleep. Notice how you actually feel.' };
+        }
+
+        function evaluateSleepQuality(minutes, wakeMinutes, wakesTomorrow) {
             const badge = document.getElementById('sleep-eval-badge');
-            const verdictEl = document.getElementById('sleep-eval-verdict');
+            const verdict = document.getElementById('sleep-eval-verdict');
             const suggestionsBox = document.getElementById('sleep-suggestions-box');
             const suggestionsList = document.getElementById('sleep-suggestions-list');
+            const { className, title, detail } = feelingForDuration(minutes);
+            badge.className = `eval-badge ${className}`;
+            badge.textContent = title;
+            verdict.textContent = detail;
 
-            const cycleLength = 90;
-            const cyclesCount = Math.round(totalMinutes / cycleLength);
-            const nearestCycleMinutes = cyclesCount * cycleLength;
-            const distance = Math.abs(totalMinutes - nearestCycleMinutes);
-
-            let status = 'poor';
-            let emoji = '⚠️';
-            let statusText = 'Poor Sleep';
-            let verdict = 'High chance of feeling groggy, tired, or disoriented.';
-
-            if (totalMinutes >= 15 && totalMinutes <= 25) {
-                status = 'optimal';
-                emoji = '⚡';
-                statusText = 'Ideal Power Nap (20 min)';
-                verdict = 'Boosts alertness and motor performance without sleep inertia.';
-            } else if (totalMinutes >= 80 && totalMinutes <= 100) {
-                status = 'optimal';
-                emoji = '✨';
-                statusText = 'Optimal Rest (1 Cycle)';
-                verdict = 'Great! You completed a full 90-minute sleep cycle. Ready to focus.';
-            } else if (totalMinutes < 15) {
-                status = 'poor';
-                emoji = '⏳';
-                statusText = 'Insufficient Sleep';
-                verdict = 'This duration is too short to provide meaningful recovery.';
-            } else if (totalMinutes > 25 && totalMinutes < 80) {
-                status = 'poor';
-                emoji = '⚠️';
-                statusText = 'Awkward Nap';
-                verdict = 'Waking up mid-deep sleep. High chance of grogginess.';
-            } else {
-                const isShortSleep = totalMinutes < 340; 
-                if (distance <= 15) {
-                    if (isShortSleep) {
-                        status = 'suboptimal';
-                        emoji = '⚠️';
-                        statusText = `Suboptimal rest (${cyclesCount} Cycles)`;
-                        verdict = 'Aligned with sleep cycles, but overall sleep duration is short for a full night.';
-                    } else {
-                        status = 'optimal';
-                        emoji = '✨';
-                        statusText = `Optimal sleep (${cyclesCount} Cycles)`;
-                        verdict = 'Waking up at the end of a sleep cycle. You will feel refreshed and alert.';
-                    }
-                } else if (distance <= 25) {
-                    status = 'suboptimal';
-                    emoji = '🔄';
-                    statusText = 'Slightly off cycle';
-                    verdict = 'Close to a cycle boundary. Mild grogginess possible.';
-                } else {
-                    status = 'poor';
-                    emoji = '😴';
-                    statusText = 'Mid-cycle interruption';
-                    verdict = 'Waking up mid-deep sleep cycle. High chance of feeling groggy and tired.';
-                }
-            }
-
-            badge.className = `eval-badge ${status}`;
-            badge.innerHTML = `${emoji} ${statusText}`;
-            verdictEl.textContent = verdict;
-
-            if (status !== 'optimal') {
-                suggestionsBox.style.display = 'block';
-                suggestionsList.innerHTML = '';
-
-                let suggestedMinutes = [];
-                if (totalMinutes < 90) {
-                    suggestedMinutes = [20, 90];
-                } else if (totalMinutes < 300) {
-                    suggestedMinutes = [90, 270, 360];
-                } else {
-                    suggestedMinutes = [cyclesCount * 90];
-                    if (cyclesCount > 3) suggestedMinutes.unshift((cyclesCount - 1) * 90);
-                    suggestedMinutes.push((cyclesCount + 1) * 90);
-                }
-
-                suggestedMinutes = [...new Set(suggestedMinutes)].filter(mins => mins > 0);
-
-                suggestedMinutes.forEach(mins => {
-                    const endVal = document.getElementById('sleep-end').value;
-                    const [endH, endM] = endVal.split(':').map(Number);
-                    const endTotal = endH * 60 + endM;
-
-                    let newStartTotal = endTotal - mins;
-                    while (newStartTotal < 0) newStartTotal += 24 * 60;
-                    newStartTotal = newStartTotal % (24 * 60);
-
-                    const sH = Math.floor(newStartTotal / 60);
-                    const sM = newStartTotal % 60;
-
-                    const period = sH >= 12 ? 'PM' : 'AM';
-                    const displayH = sH % 12 || 12;
-                    const displayM = sM < 10 ? '0' + sM : sM;
-                    const formattedDisplayTime = `${displayH}:${displayM} ${period}`;
-                    const displayTimeInputStr = `${sH < 10 ? '0' + sH : sH}:${displayM}`;
-
-                    const durH = Math.floor(mins / 60);
-                    const durM = mins % 60;
-                    let durationDesc = '';
-                    if (durH > 0 && durM > 0) durationDesc = `${durH}h ${durM}m`;
-                    else if (durH > 0) durationDesc = `${durH}h`;
-                    else durationDesc = `${durM}m`;
-
-                    const div = document.createElement('div');
-                    div.className = 'suggestion-item';
-                    div.innerHTML = `
-                        <span>Sleep for <strong>${durationDesc}</strong> (Start at ${formattedDisplayTime})</span>
-                        <button class="suggestion-btn" onclick="applySuggestedStart('${displayTimeInputStr}')">Apply</button>
-                    `;
-                    suggestionsList.appendChild(div);
+            suggestionsList.replaceChildren();
+            for (const hours of [8, 9, 10]) {
+                const start = wakeMinutes - hours * 60;
+                const row = document.createElement('div');
+                row.className = 'suggestion-item';
+                const label = document.createElement('span');
+                const calendarStart = wakeMinutes + (wakesTomorrow ? MINUTES_PER_DAY : 0) - hours * 60;
+                const day = calendarStart < 0 ? 'yesterday' : calendarStart >= MINUTES_PER_DAY ? 'tomorrow' : 'today';
+                label.textContent = `${hours} hours asleep · start ${day} at ${displayTime(start)}`;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'suggestion-btn';
+                button.textContent = 'Use time';
+                button.addEventListener('click', () => {
+                    document.getElementById('sleep-start').value = timeValue(start);
+                    calculateMode1();
+                    calculateMode2();
                 });
-            } else {
-                suggestionsBox.style.display = 'none';
+                row.append(label, button);
+                suggestionsList.appendChild(row);
             }
-        }
-
-        function applySuggestedStart(newTimeStr) {
-            document.getElementById('sleep-start').value = newTimeStr;
-            calculateMode1();
-        }
-
-        function updateKuwaitClock() {
-            const now = new Date();
-            const kuwaitTimeStr = now.toLocaleTimeString('en-US', {
-                timeZone: 'Asia/Kuwait',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: true
-            });
-            const clockEl = document.getElementById('kuwait-clock');
-            if (clockEl) clockEl.textContent = kuwaitTimeStr;
+            suggestionsBox.style.display = 'block';
         }
 
         function calculateMode2() {
-            const hoursVal = parseInt(document.getElementById('wake-hours').value) || 0;
-            const minutesVal = parseInt(document.getElementById('wake-minutes').value) || 0;
-
-            const now = new Date();
-            const kuwaitDate = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kuwait" }));
-            
-            const totalMsToAdd = (hoursVal * 60 * 60 * 1000) + (minutesVal * 60 * 1000);
-            const wakeDate = new Date(kuwaitDate.getTime() + totalMsToAdd);
-
-            let wakeHours = wakeDate.getHours();
-            const wakeMinutes = wakeDate.getMinutes();
-            const period = wakeHours >= 12 ? 'PM' : 'AM';
-
-            wakeHours = wakeHours % 12;
-            wakeHours = wakeHours ? wakeHours : 12;
-            const formattedMinutes = wakeMinutes < 10 ? '0' + wakeMinutes : wakeMinutes;
-
-            document.getElementById('wake-time-output').textContent = `${wakeHours}:${formattedMinutes} ${period}`;
-            
-            const hrWord = hoursVal === 1 ? 'hour' : 'hours';
-            const minWord = minutesVal === 1 ? 'minute' : 'minutes';
-            document.getElementById('wake-confirmation').textContent = `You will sleep for ${hoursVal} ${hrWord} and ${minutesVal} ${minWord}`;
+            const start = parseTime(document.getElementById('sleep-start').value);
+            if (start === null) return;
+            const hours = Math.min(23, Math.max(0, Number(document.getElementById('wake-hours').value) || 0));
+            const minutes = Math.min(59, Math.max(0, Number(document.getElementById('wake-minutes').value) || 0));
+            const plannedMinutes = hours * 60 + minutes;
+            const wake = start + plannedMinutes;
+            document.getElementById('wake-time-output').textContent =
+                `${displayTime(wake)} ${wake >= MINUTES_PER_DAY ? 'tomorrow' : 'today'}`;
+            document.getElementById('wake-confirmation').textContent =
+                `From ${displayTime(start)} · ${durationText(plannedMinutes)} planned sleep`;
+            const feeling = feelingForDuration(plannedMinutes);
+            const badge = document.getElementById('wake-feel-badge');
+            badge.className = `eval-badge ${feeling.className}`;
+            badge.textContent = feeling.title;
+            document.getElementById('wake-feel-verdict').textContent = feeling.detail;
         }
 
-        function setPreset(h, m) {
-            document.getElementById('wake-hours').value = h;
-            document.getElementById('wake-minutes').value = m;
+        function setPreset(hours, minutes) {
+            document.getElementById('wake-hours').value = hours;
+            document.getElementById('wake-minutes').value = minutes;
+            calculateMode2();
+        }
+
+        function updateKuwaitClock() {
+            document.getElementById('kuwait-clock').textContent = new Intl.DateTimeFormat('en-US', {
+                timeZone: KUWAIT_ZONE, hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
+            }).format(new Date());
+        }
+
+        function useCurrentTime(resetWake = false) {
+            const { hour, minute } = kuwaitParts();
+            const start = hour * 60 + minute;
+            document.getElementById('sleep-start').value = timeValue(start);
+            if (resetWake) document.getElementById('sleep-end').value = timeValue(start + 9 * 60);
+            calculateMode1();
             calculateMode2();
         }
 
         document.addEventListener('DOMContentLoaded', () => {
             updateKuwaitClock();
             setInterval(updateKuwaitClock, 1000);
-
-            document.getElementById('sleep-start').addEventListener('input', calculateMode1);
-            document.getElementById('sleep-end').addEventListener('input', calculateMode1);
-            document.getElementById('wake-hours').addEventListener('input', calculateMode2);
-            document.getElementById('wake-minutes').addEventListener('input', calculateMode2);
-
-            calculateMode1();
+            useCurrentTime(true);
+            document.getElementById('use-current-time').addEventListener('click', () => useCurrentTime());
+            for (const id of ['sleep-start', 'sleep-end']) {
+                document.getElementById(id).addEventListener('input', () => { calculateMode1(); calculateMode2(); });
+            }
+            for (const id of ['wake-hours', 'wake-minutes']) {
+                document.getElementById(id).addEventListener('input', calculateMode2);
+            }
         });
     </script>
 </body>
