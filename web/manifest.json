@@ -1,9 +1,10 @@
 {
   "name": "CYD Home Hub",
-  "version": "2.0.0-preview",
+  "version": "2.2.0",
   "new_install_prompt_erase": true,
   "builds": [{
     "chipFamily": "ESP32",
+    "improv": false,
     "parts": [
       {"path": "firmware/bootloader.bin", "offset": 4096},
       {"path": "firmware/partitions.bin", "offset": 32768},

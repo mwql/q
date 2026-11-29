@@ -1,14 +1,17 @@
 # CYD Home Web Bridge
 
-This small local server is the secure connection between CYD Home Hub and Home Assistant. It is the reason the CYD does **not** need your Home Assistant or eWeLink login.
+Run the bridge with Node.js 18 or newer on a computer, Pi or NAS reachable by the CYD over your home Wi-Fi. Set up at least one device source.
 
-1. Install Node.js 18 or newer on a computer, Raspberry Pi, or NAS that stays on your home network.
-2. Copy `config.example.json` to `config.json`.
-3. In `config.json`, add your Home Assistant address, a long-lived Home Assistant token, and a private `cydKey`.
-4. Add the Sonoff/eWeLink integration to Home Assistant once. Its devices appear as Home Assistant entities.
-5. Run `npm start` from this folder.
-6. Find the computer's local IP address. In CYD Home Hub: **Settings → Web Bridge**, enter `http://YOUR_COMPUTER_IP:8787` and the same `cydKey`.
+| Source | What to put in `config.json` |
+| --- | --- |
+| Home Assistant | Set `homeAssistantUrl` and a Home Assistant long-lived access token in `homeAssistantToken`. Sonoff devices already exposed as Home Assistant switches can use this source. |
+| Existing eWeLink API | Set `ewelinkUrl` to the API's HTTP(S) base address. The API needs `GET /api/ewelink/devices` and `POST /api/ewelink/action`. Set `ewelinkToken` if the API expects a bearer token. Older `mwaqqpUrl` configurations are also accepted. |
 
-The bridge offers only three endpoints: status, list supported devices, and toggle a listed device. It never sends your Home Assistant token to the CYD.
+1. Copy `config.example.json` to `config.json`.
+2. Set the device source fields and replace `cydKey` with a private key of 8–128 printable ASCII characters without spaces. Keep `config.json` private.
+3. From the `bridge` folder, run `npm start`.
+4. On the CYD, open **Settings → Web Bridge** and enter `http://<bridge-host-LAN-IP>:8787` and the same key. Tap **Test connection**.
 
-Keep this service on your local network. Do not expose port 8787 directly to the internet.
+The hub talks to the bridge over local HTTP. Keep the bridge on a trusted LAN and avoid forwarding its port to the internet. The bridge connects separately to your configured device sources and keeps their tokens in `config.json`.
+
+Run `npm test` to exercise the bridge with local Home Assistant and eWeLink mocks.
