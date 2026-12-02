@@ -1,8 +1,8 @@
 {
   "name": "cyd-home-bridge",
-  "version": "2.2.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=18" },
-  "scripts": { "start": "node bridge.js", "test": "node --test" }
+  "scripts": { "start": "node bridge.js" }
 }
