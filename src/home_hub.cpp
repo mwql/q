@@ -36,7 +36,7 @@ enum class Page : uint8_t {
 };
 enum class KeyboardTarget : uint8_t {
   None, WifiPassword, BridgeUrl, BridgeKey, IrCode, ApSsid, ApPassword, UserInput,
-  VpnSsid, VpnPassword, VpnDns, VpnCustomServer
+  VpnSsid, VpnPassword, VpnDns
 };
 enum class KeyboardMode : uint8_t { Lower, Upper, Symbols };
 
@@ -107,7 +107,7 @@ uint32_t lastEvilTwinRefresh = 0;
 
 // VPN (Direct NAPT Router) state
 bool vpnRunning = false;
-String vpnSsid = "CYD-VPN";
+String vpnSsid = "CYD-WiFi";
 String vpnPassword = "vpn12345";
 bool vpnSecured = true;
 uint8_t vpnClientCount = 0;
@@ -115,64 +115,12 @@ uint32_t vpnStartTime = 0;
 uint32_t vpnLastRefresh = 0;
 uint32_t vpnBytesRelayed = 0;
 
-enum class VpnLocation : uint8_t {
-  Direct = 0,
-  USA,
-  UK,
-  Germany,
-  Netherlands,
-  Custom
-};
-
-enum class VpnDnsMode : uint8_t {
-  Cloudflare = 0,
-  Google,
-  AdGuard,
-  Quad9,
-  Custom
-};
-
-VpnLocation vpnLocation = VpnLocation::Direct;
-VpnDnsMode vpnDnsMode = VpnDnsMode::Cloudflare;
 String vpnCustomDns = "1.1.1.1";
-String vpnCustomServer = "104.248.63.15:8080";
-
-const char* vpnLocationName(VpnLocation loc) {
-  switch (loc) {
-    case VpnLocation::Direct:      return "Direct (Fast)";
-    case VpnLocation::USA:         return "USA";
-    case VpnLocation::UK:          return "UK";
-    case VpnLocation::Germany:     return "Germany";
-    case VpnLocation::Netherlands: return "Netherlands";
-    case VpnLocation::Custom:      return "Custom VPN";
-    default:                       return "Direct";
-  }
-}
-
-const char* vpnDnsName(VpnDnsMode mode) {
-  switch (mode) {
-    case VpnDnsMode::Cloudflare: return "Cloudflare";
-    case VpnDnsMode::Google:     return "Google";
-    case VpnDnsMode::AdGuard:    return "AdGuard";
-    case VpnDnsMode::Quad9:      return "Quad9";
-    case VpnDnsMode::Custom:     return "Custom DNS";
-    default:                     return "Cloudflare";
-  }
-}
 
 IPAddress getSelectedDnsIp() {
-  switch (vpnDnsMode) {
-    case VpnDnsMode::Cloudflare: return IPAddress(1, 1, 1, 1);
-    case VpnDnsMode::Google:     return IPAddress(8, 8, 8, 8);
-    case VpnDnsMode::AdGuard:    return IPAddress(94, 140, 14, 14);
-    case VpnDnsMode::Quad9:      return IPAddress(9, 9, 9, 9);
-    case VpnDnsMode::Custom: {
-      IPAddress ip;
-      if (ip.fromString(vpnCustomDns)) return ip;
-      return IPAddress(1, 1, 1, 1);
-    }
-    default: return IPAddress(1, 1, 1, 1);
-  }
+  IPAddress ip;
+  if (ip.fromString(vpnCustomDns)) return ip;
+  return IPAddress(1, 1, 1, 1);
 }
 
 String toastMessage;
@@ -695,13 +643,10 @@ void loadSettings() {
   apSsid          = preferences.getString("ap_ssid", "CYD-Hotspot");
   apPassword      = preferences.getString("ap_pass",  "12345678");
   apCaptivePortal = preferences.getBool("ap_cp", false);
-  vpnSsid         = preferences.getString("vpn_ssid", "CYD-VPN");
+  vpnSsid         = preferences.getString("vpn_ssid", "CYD-WiFi");
   vpnPassword     = preferences.getString("vpn_pass", "vpn12345");
   vpnSecured      = preferences.getBool("vpn_sec", true);
-  vpnLocation     = (VpnLocation)preferences.getUChar("vpn_loc", 0);
-  vpnDnsMode      = (VpnDnsMode)preferences.getUChar("vpn_dns", 0);
   vpnCustomDns    = preferences.getString("vpn_cdns", "1.1.1.1");
-  vpnCustomServer = preferences.getString("vpn_csrv", "104.248.63.15:8080");
   ledColorIndex   = preferences.getUChar("led_color", 2);
   if (ledColorIndex > 4) ledColorIndex = 2;
   applyLedColor();
@@ -1598,129 +1543,38 @@ String vpnBytesStr() {
 
 void serveVpnWebPage() {
   apWeb.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-  String html = F(
+  String simpleHtml = F(
     "<!DOCTYPE html><html><head><meta charset='utf-8'>"
     "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-    "<title>CYD VPN Router</title>"
-    "<style>"
-    "body{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif;background:#0d1117;color:#c9d1d9;margin:0;padding:20px;display:flex;flex-direction:column;align-items:center}"
-    ".wrap{max-width:440px;width:100%}"
-    ".head{text-align:center;margin-bottom:20px}"
-    ".head h1{color:#58a6ff;margin:0 0 4px;font-size:24px}"
-    ".card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;margin-bottom:16px}"
-    ".badge{display:inline-block;padding:4px 10px;border-radius:20px;font-weight:600;font-size:13px}"
-    ".bg-green{background:#238636;color:#fff}"
-    ".bg-yellow{background:#d29922;color:#000}"
-    ".bg-red{background:#da3633;color:#fff}"
-    ".btn{display:block;width:100%;box-sizing:border-box;background:#238636;color:#fff;font-weight:bold;font-size:15px;padding:12px;border:none;border-radius:8px;cursor:pointer;margin-top:10px}"
-    ".btn:hover{background:#2ea043}"
-    "textarea{width:100%;box-sizing:border-box;background:#0d1117;color:#7ee787;border:1px solid #30363d;border-radius:8px;padding:10px;font-family:monospace;font-size:12px;height:140px;resize:vertical}"
-    ".guide{font-size:13px;line-height:1.5;color:#8b949e}"
-    ".guide strong{color:#58a6ff}"
-    ".stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}"
-    ".stat-box{background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:10px;text-align:center}"
-    ".stat-val{font-size:16px;font-weight:bold;color:#f0f6fc}"
-    ".stat-lbl{font-size:11px;color:#8b949e;text-transform:uppercase}"
-    "</style></head><body><div class='wrap'>"
-    "<div class='head'><h1>CYD VPN ROUTER</h1><p style='margin:0;color:#8b949e;font-size:13px'>Permanent, 100% Free Hardware VPN Tunnel</p></div>"
-    "<div class='card'>"
-    "<div style='display:flex;justify-content:space-between;align-items:center'><span style='font-weight:600'>Tunnel Status</span><span id='badge' class='badge'>Checking...</span></div>"
-    "<div class='stat-grid'>"
-    "<div class='stat-box'><div id='statUptime' class='stat-val'>--</div><div class='stat-lbl'>Uptime</div></div>"
-    "<div class='stat-box'><div id='statBytes' class='stat-val'>--</div><div class='stat-lbl'>Relayed</div></div>"
-    "<div class='stat-box'><div id='statClients' class='stat-val'>--</div><div class='stat-lbl'>Devices</div></div>"
-    "<div class='stat-box'><div id='statEndpoint' class='stat-val'>--</div><div class='stat-lbl'>Endpoint</div></div>"
-    "</div></div>"
-    "<div class='card'>"
-    "<h3 style='margin:0 0 8px;color:#58a6ff'>Import WireGuard (.conf)</h3>"
-    "<p class='guide' style='margin-bottom:10px'>Paste your WireGuard config text below. Saved permanently to CYD flash with <strong>NO expiration date</strong>!</p>"
-    "<textarea id='conf' placeholder='[Interface]&#10;PrivateKey = ...&#10;Address = 10.2.0.2/32&#10;&#10;[Peer]&#10;PublicKey = ...&#10;Endpoint = 185.156.x.x:51820'></textarea>"
-    "<button class='btn' onclick='saveConf()'>Save &amp; Connect WireGuard</button>"
-    "<div id='saveMsg' style='display:none;margin-top:10px;padding:8px;border-radius:6px;font-size:13px'></div>"
-    "</div>"
-    "<div class='card'>"
-    "<h3 style='margin:0 0 8px;color:#7ee787'>&#10004; How to Get Free Forever US/UK VPN:</h3>"
-    "<div class='guide'>"
-    "<p style='margin:4px 0'>1. Go to <strong>account.protonvpn.com</strong> (Free account, 0$, never expires).</p>"
-    "<p style='margin:4px 0'>2. Click <strong>Downloads &rarr; WireGuard configuration</strong>.</p>"
-    "<p style='margin:4px 0'>3. Select <strong>United States</strong> (or Netherlands), download or view text.</p>"
-    "<p style='margin:4px 0'>4. Copy and paste into the box above and tap <strong>Save &amp; Connect</strong>.</p>"
-    "<p style='margin:4px 0'>5. <strong>Done!</strong> CYD-VPN now permanently has US IP &amp; all blocked webs open!</p>"
-    "</div></div></div>"
-    "<script>"
-    "function refresh(){"
-    "fetch('/api/vpn/status').then(r=>r.json()).then(d=>{"
-    "var b=document.getElementById('badge');"
-    "if(d.state==='Connected'){b.className='badge bg-green';b.innerText='CONNECTED (USA)';}"
-    "else if(d.state==='Connecting...'){b.className='badge bg-yellow';b.innerText='CONNECTING...';}"
-    "else if(d.direct){b.className='badge bg-green';b.innerText='DIRECT WI-FI';}"
-    "else{b.className='badge bg-red';b.innerText='OFFLINE (PASTE CONFIG)';}"
-    "document.getElementById('statUptime').innerText=d.uptime;"
-    "document.getElementById('statBytes').innerText=d.bytes;"
-    "document.getElementById('statClients').innerText=d.clients;"
-    "document.getElementById('statEndpoint').innerText=d.endpoint||'None';"
-    "}).catch(()=>{});}"
-    "setInterval(refresh,2000);refresh();"
-    "function saveConf(){"
-    "var c=document.getElementById('conf').value;"
-    "var msg=document.getElementById('saveMsg');"
-    "if(!c.trim()){alert('Please paste a WireGuard config first!');return;}"
-    "msg.style.display='block';msg.style.background='#1f242c';msg.style.color='#58a6ff';msg.innerText='Saving to flash and connecting...';"
-    "fetch('/api/vpn/import',{method:'POST',headers:{'Content-Type':'text/plain'},body:c})"
-    ".then(r=>r.json()).then(res=>{"
-    "if(res.ok){"
-    "msg.style.background='#1a3a1a';msg.style.color='#7ee787';msg.innerText='Saved & Connecting! Tunnel starting...';"
-    "setTimeout(refresh,1000);"
-    "}else{"
-    "msg.style.background='#3a1a1a';msg.style.color='#f85149';msg.innerText='Error: '+res.error;"
-    "}}).catch(e=>{"
-    "msg.style.background='#3a1a1a';msg.style.color='#f85149';msg.innerText='Save failed: '+e;"
-    "});}"
-    "</script></body></html>"
+    "<title>CYD Wi-Fi Router</title>"
+    "<style>body{font-family:sans-serif;background:#0d1117;color:#c9d1d9;padding:24px}"
+    ".card{max-width:420px;margin:auto;background:#161b22;border:1px solid #30363d;border-radius:12px;padding:20px}"
+    "h1{color:#58a6ff;font-size:24px}b{color:#7ee787}</style></head><body>"
+    "<div class='card'><h1>CYD Wi-Fi Router</h1>"
+    "<p>Internet is shared from <b>"
   );
-  apWeb.send(200, "text/html", html);
+  simpleHtml += WiFi.SSID();
+  simpleHtml += F("</b>.</p><p>Hotspot: <b>");
+  simpleHtml += vpnSsid;
+  simpleHtml += F("</b></p><p>DNS: <b>");
+  simpleHtml += vpnCustomDns;
+  simpleHtml += F("</b></p><p>Change the hotspot name, password, or DNS from the CYD screen.</p></div></body></html>");
+  apWeb.send(200, "text/html", simpleHtml);
+  return;
 }
 
 void handleVpnStatusApi() {
   apWeb.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-  VpnNat::WgTunnelConfig cfg = VpnNat::getActiveWgConfig();
-  bool isDirect = (vpnLocation == VpnLocation::Direct);
-  String st = isDirect ? "Direct" : (VpnNat::isTunnelConnected() ? "Connected" : (VpnNat::getTunnelState() == VpnNat::TunnelState::Connecting ? "Connecting..." : "Failed"));
   String json = "{";
   json += "\"running\":" + String(vpnRunning ? "true" : "false") + ",";
-  json += "\"direct\":" + String(isDirect ? "true" : "false") + ",";
-  json += "\"state\":\"" + st + "\",";
+  json += "\"direct\":true,";
+  json += "\"state\":\"Direct\",";
   json += "\"uptime\":\"" + vpnUptimeStr() + "\",";
   json += "\"bytes\":\"" + vpnBytesStr() + "\",";
   json += "\"clients\":" + String(WiFi.softAPgetStationNum()) + ",";
-  json += "\"endpoint\":\"" + cfg.endpoint + (cfg.port ? (":" + String(cfg.port)) : "") + "\"";
+  json += "\"endpoint\":\"" + vpnCustomDns + "\"";
   json += "}";
   apWeb.send(200, "application/json", json);
-}
-
-void handleVpnImportApi() {
-  apWeb.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-  if (!apWeb.hasArg("plain")) {
-    apWeb.send(400, "application/json", "{\"ok\":false,\"error\":\"No config body received\"}");
-    return;
-  }
-  String body = apWeb.arg("plain");
-  VpnNat::WgTunnelConfig cfg;
-  if (!VpnNat::parseWireGuardConf(body, cfg)) {
-    apWeb.send(400, "application/json", "{\"ok\":false,\"error\":\"Invalid WireGuard config. Check PrivateKey, PublicKey, Endpoint\"}");
-    return;
-  }
-  if (!VpnNat::saveWgConfig(cfg)) {
-    apWeb.send(500, "application/json", "{\"ok\":false,\"error\":\"Failed to save config to flash\"}");
-    return;
-  }
-  // Restart WireGuard with new config
-  VpnNat::stopWireGuard();
-  delay(100);
-  VpnNat::startWireGuard((VpnNat::Country)vpnLocation, vpnCustomServer);
-  showToast("WireGuard Config Saved!");
-  pageNeedsRedraw = true;
-  apWeb.send(200, "application/json", "{\"ok\":true,\"endpoint\":\"" + cfg.endpoint + "\"}");
 }
 
 void stopVpn() {
@@ -1789,15 +1643,14 @@ bool startVpn() {
     }
   }
 
-  // Start hardware-level NAPT & transparent DNS with selected country and DNS
+  // Share the connected STA Wi-Fi through the CYD AP and force the chosen DNS.
   IPAddress dns = getSelectedDnsIp();
-  VpnNat::start(dns, (VpnNat::Country)vpnLocation, vpnCustomServer);
+  VpnNat::start(dns, VpnNat::Country::Direct, "");
 
   // Start Web Server on port 80 for easy configuration and status
   apWeb.on("/", serveVpnWebPage);
   apWeb.on("/vpn", serveVpnWebPage);
   apWeb.on("/api/vpn/status", handleVpnStatusApi);
-  apWeb.on("/api/vpn/import", HTTP_POST, handleVpnImportApi);
 
   // ---- Captive-portal suppression ----
   // iOS, macOS, Android, and Windows each probe specific URLs to decide whether
@@ -2100,45 +1953,55 @@ void finishKeyboard() {
        currentPage = Page::FunWifiAttack;
        break;
      case KeyboardTarget::VpnSsid:
-       if (keyboardValue.length() >= 1) {
+        if (keyboardValue.length() >= 1 && keyboardValue.length() <= 32) {
+          bool restartRouter = vpnRunning;
+          if (restartRouter) stopVpn();
          vpnSsid = keyboardValue;
          preferences.putString("vpn_ssid", vpnSsid);
-         showToast("VPN SSID: " + vpnSsid);
+          if (restartRouter) startVpn();
+          showToast("WiFi name: " + vpnSsid);
+        } else {
+          showToast("WiFi name must be 1-32 chars");
        }
        currentPage = Page::Vpn;
        break;
      case KeyboardTarget::VpnPassword:
-       if (keyboardValue.length() >= 8) {
+        if (keyboardValue.length() >= 8 && keyboardValue.length() <= 63) {
+          bool restartRouter = vpnRunning;
+          if (restartRouter) stopVpn();
          vpnPassword = keyboardValue;
          vpnSecured = true;
          preferences.putString("vpn_pass", vpnPassword);
          preferences.putBool("vpn_sec", true);
-         showToast("VPN Password saved");
+          if (restartRouter) startVpn();
+          showToast("WiFi password saved");
        } else if (keyboardValue.length() == 0) {
+          bool restartRouter = vpnRunning;
+          if (restartRouter) stopVpn();
          vpnSecured = false;
          preferences.putBool("vpn_sec", false);
-         showToast("Open Network (no pass)");
+          if (restartRouter) startVpn();
+          showToast("Open WiFi (no password)");
        } else {
-         showToast("Min 8 chars required");
+          showToast("Password must be 8-63 chars");
        }
        currentPage = Page::Vpn;
        break;
-     case KeyboardTarget::VpnDns:
-       if (keyboardValue.length() >= 7) {
+      case KeyboardTarget::VpnDns: {
+        IPAddress enteredDns;
+        if (enteredDns.fromString(keyboardValue)) {
+          bool restartRouter = vpnRunning;
+          if (restartRouter) stopVpn();
          vpnCustomDns = keyboardValue;
          preferences.putString("vpn_cdns", vpnCustomDns);
+          if (restartRouter) startVpn();
          showToast("DNS: " + vpnCustomDns);
+        } else {
+          showToast("Enter a valid DNS IP");
        }
        currentPage = Page::Vpn;
        break;
-     case KeyboardTarget::VpnCustomServer:
-       if (keyboardValue.length() >= 5) {
-         vpnCustomServer = keyboardValue;
-         preferences.putString("vpn_csrv", vpnCustomServer);
-         showToast("VPN Endpoint: " + vpnCustomServer);
-       }
-       currentPage = Page::Vpn;
-       break;
+      }
      default:
       currentPage = Page::Home;
       break;
@@ -2220,11 +2083,11 @@ void handleKeyboardTap(int x, int y) {
 void drawVpn() {
   const Theme& c = theme();
   tft.fillScreen(c.background);
-  drawStatusBar("CYD VPN ROUTER");
+  drawStatusBar("CYD WIFI + DNS");
 
   if (!wifiConnected && WiFi.status() != WL_CONNECTED) {
     drawEmptyState("[ ]", "WiFi Offline",
-                   "Connect to WiFi first to start VPN");
+                   "Connect CYD to WiFi first");
     card(12, 210, 70, 22, "< Back");
     return;
   }
@@ -2232,25 +2095,10 @@ void drawVpn() {
   // Row 1: Status Card (y=42, h=38)
   if (vpnRunning) {
     vpnClientCount = WiFi.softAPgetStationNum();
-    String locStr = vpnLocationName(vpnLocation);
-    String statusTitle;
-    String statusLine;
-    if (vpnLocation == VpnLocation::Direct) {
-      statusTitle = "DIRECT ROUTER (Fast Wi-Fi)";
-      statusLine = "Direct | " + vpnUptimeStr() + " | " + vpnBytesStr() + " | " + String(vpnClientCount) + " dev";
-    } else if (VpnNat::isTunnelConnected()) {
-      statusTitle = "WG TUNNEL (" + locStr + ") - ACTIVE";
-      statusLine = "Encrypted | " + vpnUptimeStr() + " | " + vpnBytesStr() + " | " + String(vpnClientCount) + " dev";
-    } else if (VpnNat::getTunnelState() == VpnNat::TunnelState::Connecting) {
-      statusTitle = "CONNECTING (" + locStr + ")...";
-      statusLine = "Handshaking with server...";
-    } else {
-      statusTitle = "TUNNEL OFFLINE (" + locStr + ")";
-      statusLine = "Connect to " + vpnSsid + ", open 192.168.4.1";
-    }
-    card(12, 42, 296, 38, statusTitle, statusLine, true);
+    String statusLine = vpnUptimeStr() + " | " + vpnBytesStr() + " | " + String(vpnClientCount) + " dev";
+    card(12, 42, 296, 38, "WIFI SHARING ACTIVE", statusLine, true);
   } else {
-    card(12, 42, 296, 38, "VPN Ready", "Tap START to begin VPN router");
+    card(12, 42, 296, 38, "WIFI SHARING READY", "Tap START to share connected WiFi");
   }
 
   // Row 2: Hotspot SSID / Password (y=84, h=28)
@@ -2258,9 +2106,8 @@ void drawVpn() {
   String passDisp = vpnSecured ? String(vpnPassword.length()) + " chars" : "Open";
   card(161, 84, 147, 28, "Password", passDisp);
 
-  // Row 3: DNS Server / Location (y=116, h=28)
-  card(12, 116, 143, 28, "DNS Server", trimText(vpnDnsName(vpnDnsMode), 12));
-  card(161, 116, 147, 28, "Location", trimText(vpnLocationName(vpnLocation), 12));
+  // Row 3: Chosen DNS server (y=116, h=28)
+  card(12, 116, 296, 28, "DNS Server (tap to change)", vpnCustomDns);
 
   // Row 4: Security / Upstream Wi-Fi (y=148, h=28)
   String secLabel = vpnSecured ? "WPA2" : "Open";
@@ -2273,9 +2120,9 @@ void drawVpn() {
     tft.drawRoundRect(12, 180, 296, 34, 6, c.accent);
     tft.setTextColor(c.text, c.surfaceRaised);
     tft.setTextSize(1);
-    tft.drawCentreString("STOP VPN", 160, 188, 2);
+    tft.drawCentreString("STOP WIFI SHARING", 160, 188, 2);
   } else {
-    actionButton(12, 180, 296, 34, "START VPN ROUTER");
+    actionButton(12, 180, 296, 34, "START WIFI SHARING");
   }
 
   // Row 6: Back button & Info (y=218, h=22)
@@ -3404,7 +3251,7 @@ void handleTap(int x, int y) {
   } else if (currentPage == Page::Vpn) {
     if (y >= 42 && y < 80) {
       if (vpnRunning) {
-        showToast(String(vpnLocationName(vpnLocation)) + " | " + vpnBytesStr() + " | " + String(vpnClientCount) + " dev");
+        showToast("DNS " + vpnCustomDns + " | " + vpnBytesStr() + " | " + String(vpnClientCount) + " dev");
       }
     } else if (y >= 84 && y < 114) {
       // Row 2: SSID / Password
@@ -3414,32 +3261,8 @@ void handleTap(int x, int y) {
         startKeyboard(KeyboardTarget::VpnPassword, "VPN Password", vpnPassword, true);
       }
     } else if (y >= 116 && y < 146) {
-      // Row 3: DNS Server / Location
-      if (x < 160) {
-        // Cycle DNS: Cloudflare -> Google -> AdGuard -> Quad9 -> Custom
-        uint8_t nextDns = (uint8_t)vpnDnsMode + 1;
-        if (nextDns > (uint8_t)VpnDnsMode::Custom) nextDns = 0;
-        vpnDnsMode = (VpnDnsMode)nextDns;
-        preferences.putUChar("vpn_dns", (uint8_t)vpnDnsMode);
-        if (vpnDnsMode == VpnDnsMode::Custom) {
-          startKeyboard(KeyboardTarget::VpnDns, "CUSTOM DNS IP", vpnCustomDns, false);
-        } else {
-          showToast(vpnDnsName(vpnDnsMode));
-          pageNeedsRedraw = true;
-        }
-      } else {
-        // Cycle Location: Direct -> USA -> UK -> Germany -> Netherlands -> Custom
-        uint8_t nextLoc = (uint8_t)vpnLocation + 1;
-        if (nextLoc > (uint8_t)VpnLocation::Custom) nextLoc = 0;
-        vpnLocation = (VpnLocation)nextLoc;
-        preferences.putUChar("vpn_loc", (uint8_t)vpnLocation);
-        if (vpnLocation == VpnLocation::Custom) {
-          startKeyboard(KeyboardTarget::VpnCustomServer, "CUSTOM VPN (IP:PORT)", vpnCustomServer, false);
-        } else {
-          showToast(vpnLocationName(vpnLocation));
-          pageNeedsRedraw = true;
-        }
-      }
+      // Row 3: edit the DNS IP used by every connected client.
+      startKeyboard(KeyboardTarget::VpnDns, "DNS SERVER IP", vpnCustomDns, false);
     } else if (y >= 148 && y < 178) {
       // Row 4: Security / Upstream
       if (x < 160) {
